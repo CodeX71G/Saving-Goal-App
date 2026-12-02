@@ -1,3 +1,32 @@
 <resources>
     <string name="app_name">Goal Tracker</string>
+
+    <!-- Status words -->
+    <string name="status_behind">Behind</string>
+    <string name="status_on_track">On track</string>
+    <string name="status_ahead">Ahead</string>
+
+    <!-- Bottom bar -->
+    <string name="nav_goals">Goals</string>
+    <string name="nav_insights">Insights</string>
+    <string name="nav_calendar">Calendar</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Jar tints -->
+    <string name="tint_sage">Sage</string>
+    <string name="tint_sand">Sand</string>
+    <string name="tint_sky">Sky</string>
+    <string name="tint_blush">Blush</string>
+
+    <!-- Theme check screen (developer only, removed in step 6) -->
+    <string name="theme_title">Theme</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_colors">Colors</string>
+    <string name="theme_jars">Jar tints</string>
+    <string name="theme_gold">Gold coins</string>
+    <string name="theme_status">Status</string>
+    <string name="theme_bar">Bottom bar</string>
+    <string name="theme_type">Type</string>
+    <string name="theme_sample_name">Wedding fund</string>
+    <string name="theme_sample_amount">$7,800</string>
 </resources>

@@ -4,31 +4,45 @@ import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 
-// Set of Material typography styles to start with
+// Roboto is the system font on Android, so FontFamily.Default is Roboto.
+// Every style uses tabular figures ("tnum") so money and dates never jump.
+
+private fun style(
+    size: Int,
+    line: Int,
+    weight: FontWeight,
+    tracking: TextUnit,
+) = TextStyle(
+    fontFamily = FontFamily.Default,
+    fontWeight = weight,
+    fontSize = size.sp,
+    lineHeight = line.sp,
+    letterSpacing = tracking,
+    fontFeatureSettings = "tnum",
+)
+
 val Typography = Typography(
-    bodyLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.5.sp
-    )
-    /* Other default text styles to override
-    titleLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-        letterSpacing = 0.sp
-    ),
-    labelSmall = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.5.sp
-    )
-    */
+    // Big amounts: Add money input, Detail saved amount, Insights total.
+    displayLarge = style(52, 60, FontWeight.Medium, (-2.0).sp),
+    displayMedium = style(40, 44, FontWeight.Medium, (-1.4).sp),
+    displaySmall = style(34, 40, FontWeight.Bold, (-1.0).sp),
+    // Screen titles and section titles.
+    headlineLarge = style(30, 36, FontWeight.Medium, (-0.6).sp),
+    headlineMedium = style(22, 28, FontWeight.Bold, (-0.44).sp),
+    headlineSmall = style(20, 26, FontWeight.Bold, (-0.2).sp),
+    // Goal names, list rows, buttons.
+    titleLarge = style(17, 22, FontWeight.Medium, (-0.1).sp),
+    titleMedium = style(16, 22, FontWeight.Medium, (-0.08).sp),
+    titleSmall = style(15, 20, FontWeight.Medium, (-0.08).sp),
+    // Running text and meta lines (days left, "of $12,000").
+    bodyLarge = style(15, 20, FontWeight.Normal, (-0.08).sp),
+    bodyMedium = style(14, 20, FontWeight.Normal, (-0.07).sp),
+    bodySmall = style(13, 18, FontWeight.Normal, (-0.06).sp),
+    // Status words, nav labels, small captions.
+    labelLarge = style(13, 16, FontWeight.Medium, 0.sp),
+    labelMedium = style(12, 16, FontWeight.Medium, 0.sp),
+    labelSmall = style(12, 16, FontWeight.Normal, 0.sp),
 )
