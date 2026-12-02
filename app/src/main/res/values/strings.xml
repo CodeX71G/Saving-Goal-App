@@ -150,6 +150,8 @@
     <string name="reminders_caption">%1$s \u00B7 %2$s</string>
     <string name="settings_reminders">Reminders</string>
     <string name="settings_daily_reminder">Daily reminder</string>
+    <string name="settings_time_ok">OK</string>
+    <string name="settings_time_cancel">Cancel</string>
     <string name="settings_send_test">Send test reminder</string>
     <string name="notif_channel_name">Reminders</string>
     <string name="notif_deadline_today">Deadline today</string>

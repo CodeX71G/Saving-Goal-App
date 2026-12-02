@@ -28,6 +28,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +36,9 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -62,6 +66,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.practice.goaltracker.ui.components.ScreenFrame
 import com.practice.goaltracker.GoalTrackerApp
 import com.practice.goaltracker.R
 import com.practice.goaltracker.data.settings.ThemeMode
@@ -121,6 +126,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             if (on) withPermission(PendingAction.EnableReminders) else viewModel.setRemindersEnabled(false)
         },
         onSendTest = { withPermission(PendingAction.SendTest) },
+        onReminderTimeChange = viewModel::setReminderTime,
         modifier = modifier,
     )
 }
@@ -134,18 +140,28 @@ fun SettingsContent(
     onCurrencyChange: (String) -> Unit,
     onRemindersChange: (Boolean) -> Unit = {},
     onSendTest: () -> Unit = {},
+    onReminderTimeChange: (Int, Int) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
 ) {
     val colors = GoalTheme.colors
-    val reminderTime = remember {
-        DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(ReminderPlanner.REMINDER_TIME)
+    val reminderTime = remember(state.reminderTime) {
+        DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(state.reminderTime)
     }
+    var showTimePicker by rememberSaveable { mutableStateOf(false) }
     val sage = colors.sage.background
     val sand = colors.sand.background
     var showCurrencies by rememberSaveable { mutableStateOf(false) }
 
-    Column(
-        modifier
+    ScreenFrame(
+        header = {
+            Text(
+                text = stringResource(R.string.settings_title),
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 12.dp),
+            )
+        },
+        modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .drawBehind {
@@ -164,20 +180,13 @@ fun SettingsContent(
                         radius = size.width * 0.6f,
                     ),
                 )
-            }
-            .statusBarsPadding(),
-    ) {
-        Text(
-            text = stringResource(R.string.settings_title),
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(start = 20.dp, end = 16.dp, top = 24.dp, bottom = 6.dp),
-        )
+            },
+    ) { top, bottom ->
         Column(
             Modifier
-                .weight(1f)
+                .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
+                .padding(top = top, bottom = bottom),
         ) {
             SectionLabel(R.string.settings_theme)
             SettingsCard {
@@ -191,7 +200,7 @@ fun SettingsContent(
                     tint = colors.sky,
                     title = stringResource(R.string.settings_daily_reminder),
                     value = reminderTime,
-                    onClick = { onRemindersChange(!state.remindersEnabled) },
+                    onClick = { showTimePicker = true },
                     trailing = { ReminderSwitch(state.remindersEnabled, onRemindersChange) },
                 )
                 RowDivider()
@@ -236,6 +245,28 @@ fun SettingsContent(
         }
     }
 
+    if (showTimePicker) {
+        val pickerState = rememberTimePickerState(
+            initialHour = state.reminderTime.hour,
+            initialMinute = state.reminderTime.minute,
+            is24Hour = android.text.format.DateFormat.is24HourFormat(LocalContext.current),
+        )
+        AlertDialog(
+            onDismissRequest = { showTimePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    onReminderTimeChange(pickerState.hour, pickerState.minute)
+                    showTimePicker = false
+                }) { Text(stringResource(R.string.settings_time_ok)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTimePicker = false }) { Text(stringResource(R.string.settings_time_cancel)) }
+            },
+            title = { Text(stringResource(R.string.settings_daily_reminder)) },
+            text = { TimePicker(state = pickerState) },
+        )
+    }
+
     if (showCurrencies) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         val scope = rememberCoroutineScope()
@@ -262,7 +293,7 @@ private fun SectionLabel(text: Int) {
         text = stringResource(text),
         style = MaterialTheme.typography.labelLarge,
         color = GoalTheme.colors.mute,
-        modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 18.dp, bottom = 8.dp),
+        modifier = Modifier.padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 8.dp),
     )
 }
 
@@ -271,7 +302,6 @@ private fun SettingsCard(content: @Composable () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(26.dp))
             .background(GoalTheme.colors.card),
     ) {
         content()

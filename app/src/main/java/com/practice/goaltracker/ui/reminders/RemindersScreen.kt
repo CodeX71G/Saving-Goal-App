@@ -41,6 +41,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.practice.goaltracker.ui.components.ScreenFrame
 import com.practice.goaltracker.GoalTrackerApp
 import com.practice.goaltracker.R
 import com.practice.goaltracker.domain.ReminderKind
@@ -80,29 +81,8 @@ fun RemindersContent(
     val sand = colors.sand.background
     val dateFormat = remember { DateTimeFormatter.ofPattern("MMM d", Locale.getDefault()) }
 
-    Column(
-        modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .drawBehind {
-                // Same two soft washes as Home.
-                drawRect(
-                    Brush.radialGradient(
-                        listOf(sage.copy(alpha = 0.75f), Color.Transparent),
-                        center = Offset(size.width * 0.1f, 0f),
-                        radius = size.width * 0.8f,
-                    ),
-                )
-                drawRect(
-                    Brush.radialGradient(
-                        listOf(sand.copy(alpha = 0.6f), Color.Transparent),
-                        center = Offset(size.width * 0.95f, size.width * 0.25f),
-                        radius = size.width * 0.6f,
-                    ),
-                )
-            }
-            .statusBarsPadding(),
-    ) {
+    ScreenFrame(
+        header = {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -132,13 +112,35 @@ fun RemindersContent(
             )
         }
         Spacer(Modifier.height(18.dp))
+        },
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .drawBehind {
+                // Same two soft washes as Home.
+                drawRect(
+                    Brush.radialGradient(
+                        listOf(sage.copy(alpha = 0.75f), Color.Transparent),
+                        center = Offset(size.width * 0.1f, 0f),
+                        radius = size.width * 0.8f,
+                    ),
+                )
+                drawRect(
+                    Brush.radialGradient(
+                        listOf(sand.copy(alpha = 0.6f), Color.Transparent),
+                        center = Offset(size.width * 0.95f, size.width * 0.25f),
+                        radius = size.width * 0.6f,
+                    ),
+                )
+            },
+    ) { top, bottom ->
 
         if (!state.isLoading) {
             if (state.items.isEmpty()) {
                 Column(
                     Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
+                        .fillMaxSize()
+                        .padding(top = top)
                         .navigationBarsPadding(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
@@ -156,14 +158,14 @@ fun RemindersContent(
             } else {
                 Column(
                     Modifier
-                        .weight(1f)
+                        .fillMaxSize()
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp),
+                        .padding(top = top, bottom = bottom)
+                        .navigationBarsPadding(),
                 ) {
                     Column(
                         Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(28.dp))
                             .background(colors.card),
                     ) {
                         state.items.forEachIndexed { index, item ->

@@ -47,8 +47,8 @@ enum class NavTab(@DrawableRes val icon: Int, val label: Int) {
 }
 
 private val BarHeight = 60.dp
-private val FabSize = 84.dp
-private val FabRise = 36.dp
+private val FabSize = 58.dp
+private val FabRise = 26.dp
 
 /**
  * Bottom bar "D" from the canvas: solid dark green, white icons and labels,
@@ -98,7 +98,7 @@ fun GoalBottomBar(
                 painter = painterResource(R.drawable.ic_add),
                 contentDescription = stringResource(R.string.new_goal),
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(42.dp),
+                modifier = Modifier.size(30.dp),
             )
         }
     }

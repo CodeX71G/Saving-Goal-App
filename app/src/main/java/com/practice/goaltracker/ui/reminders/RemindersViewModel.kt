@@ -45,7 +45,7 @@ class RemindersViewModel(
         val now = LocalDateTime.now()
         val today = now.toLocalDate()
         // Today's reminders are gone once the reminder time has passed.
-        val includeToday = now.toLocalTime().isBefore(ReminderPlanner.REMINDER_TIME)
+        val includeToday = now.toLocalTime().isBefore(appSettings.reminderTime)
         val plan = ReminderPlanner.plan(
             goals = active,
             depositedToday = entriesToday.map { it.goalId }.toSet(),

@@ -44,6 +44,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.practice.goaltracker.ui.components.ScreenFrame
 import com.practice.goaltracker.GoalTrackerApp
 import com.practice.goaltracker.R
 import com.practice.goaltracker.data.settings.ThemeMode
@@ -89,8 +90,11 @@ fun HomeContent(
     val colors = GoalTheme.colors
     val sage = colors.sage.background
     val sand = colors.sand.background
-    Column(
-        modifier
+    ScreenFrame(
+        header = {
+            HomeHeader(onDarkModeClick, onRemindersClick)
+        },
+        modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .drawBehind {
@@ -109,40 +113,38 @@ fun HomeContent(
                         radius = size.width * 0.6f,
                     ),
                 )
-            }
-            .statusBarsPadding(),
-    ) {
-        HomeHeader(onDarkModeClick, onRemindersClick)
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(start = 20.dp, end = 16.dp, top = 22.dp, bottom = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                text = stringResource(R.string.home_title),
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            if (state.completedCount > 0 || state.tab == HomeTab.Completed) {
-                TabSwitch(state, onTabSelect)
-            }
-        }
+            },
+    ) { top, bottom ->
         if (!state.isLoading) {
-            if (state.rows.isEmpty()) {
-                EmptyBox(state.tab)
-            } else {
-                Column(
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(top = top, bottom = bottom),
+            ) {
+                Row(
                     Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp),
+                        .fillMaxWidth()
+                        .padding(start = 20.dp, end = 16.dp, top = 10.dp, bottom = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
+                    Text(
+                        text = stringResource(R.string.home_title),
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                    if (state.completedCount > 0 || state.tab == HomeTab.Completed) {
+                        TabSwitch(state, onTabSelect)
+                    }
+                }
+                if (state.rows.isEmpty()) {
+                    EmptyBox(state.tab)
+                } else {
+                    // Full width, square corners, edge to edge.
                     Column(
                         Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(28.dp))
                             .background(colors.card),
                     ) {
                         state.rows.forEachIndexed { index, row ->

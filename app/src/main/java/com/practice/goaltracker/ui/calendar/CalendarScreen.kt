@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.practice.goaltracker.ui.components.ScreenFrame
 import com.practice.goaltracker.GoalTrackerApp
 import com.practice.goaltracker.R
 import com.practice.goaltracker.ui.components.GoalRow
@@ -99,8 +100,11 @@ fun CalendarContent(
     val colors = GoalTheme.colors
     val sage = colors.sage.background
     val sand = colors.sand.background
-    Column(
-        modifier
+    ScreenFrame(
+        header = {
+            MonthHeader(state, onPreviousMonth, onNextMonth)
+        },
+        modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .drawBehind {
@@ -118,15 +122,14 @@ fun CalendarContent(
                         radius = size.width * 0.6f,
                     ),
                 )
-            }
-            .statusBarsPadding(),
-    ) {
-        MonthHeader(state, onPreviousMonth, onNextMonth)
+            },
+    ) { top, bottom ->
         if (!state.isLoading) {
             Column(
                 Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState()),
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(top = top, bottom = bottom),
             ) {
                 MonthGrid(state, onDayClick)
                 DayHeader(state)
@@ -201,9 +204,7 @@ private fun MonthGrid(state: CalendarUiState, onDayClick: (LocalDate) -> Unit) {
     }
     Column(
         Modifier
-            .padding(horizontal = 16.dp)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
             .background(GoalTheme.colors.card)
             .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 6.dp),
     ) {
@@ -406,9 +407,7 @@ private fun DayItems(state: CalendarUiState, onGoalClick: (String) -> Unit) {
     if (state.deadlines.isEmpty() && state.money.isEmpty()) return
     Column(
         Modifier
-            .padding(horizontal = 16.dp)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
             .background(GoalTheme.colors.card),
     ) {
         val caption = stringResource(R.string.calendar_deadline)

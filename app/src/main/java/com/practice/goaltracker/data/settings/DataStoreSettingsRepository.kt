@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
@@ -35,6 +36,8 @@ class DataStoreSettingsRepository(
                     ?: ThemeMode.System,
                 currencyCode = prefs[Keys.CURRENCY] ?: defaultCurrencyCode,
                 remindersEnabled = prefs[Keys.REMINDERS] ?: false,
+                reminderMinutes = (prefs[Keys.REMINDER_MINUTES] ?: AppSettings.DEFAULT_REMINDER_MINUTES)
+                    .coerceIn(0, 24 * 60 - 1),
             )
         }
         .distinctUntilChanged()
@@ -52,10 +55,15 @@ class DataStoreSettingsRepository(
         dataStore.edit { it[Keys.REMINDERS] = enabled }
     }
 
+    override suspend fun setReminderMinutes(minutes: Int) {
+        dataStore.edit { it[Keys.REMINDER_MINUTES] = minutes.coerceIn(0, 24 * 60 - 1) }
+    }
+
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val CURRENCY = stringPreferencesKey("currency")
         val REMINDERS = booleanPreferencesKey("reminders_enabled")
+        val REMINDER_MINUTES = intPreferencesKey("reminder_minutes")
     }
 
     companion object {

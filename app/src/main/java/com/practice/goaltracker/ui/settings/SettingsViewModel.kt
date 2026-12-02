@@ -10,9 +10,11 @@ import com.practice.goaltracker.data.settings.ThemeMode
 import com.practice.goaltracker.reminders.ReminderScheduler
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalTime
 import java.util.Currency
 import java.util.Locale
 
@@ -26,6 +28,7 @@ data class SettingsUiState(
     val themeMode: ThemeMode = ThemeMode.System,
     val currency: CurrencyOption = currencyOption("USD"),
     val remindersEnabled: Boolean = false,
+    val reminderTime: LocalTime = LocalTime.of(20, 0),
 )
 
 class SettingsViewModel(
@@ -34,7 +37,7 @@ class SettingsViewModel(
 ) : ViewModel() {
 
     val uiState: StateFlow<SettingsUiState> = settings.settings
-        .map { SettingsUiState(it.themeMode, currencyOption(it.currencyCode), it.remindersEnabled) }
+        .map { SettingsUiState(it.themeMode, currencyOption(it.currencyCode), it.remindersEnabled, it.reminderTime) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
     fun setThemeMode(mode: ThemeMode) {
@@ -49,7 +52,16 @@ class SettingsViewModel(
     fun setRemindersEnabled(enabled: Boolean) {
         viewModelScope.launch {
             settings.setRemindersEnabled(enabled)
-            reminders.sync(enabled)
+            reminders.sync(enabled, uiState.value.reminderTime)
+        }
+    }
+
+    /** Saves the new time and, when reminders are on, restarts the daily job at that time. */
+    fun setReminderTime(hour: Int, minute: Int) {
+        viewModelScope.launch {
+            settings.setReminderMinutes(hour * 60 + minute)
+            val now = settings.settings.first()
+            reminders.sync(now.remindersEnabled, now.reminderTime, reschedule = true)
         }
     }
 

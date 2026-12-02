@@ -15,6 +15,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.rememberModalBottomSheetState
 import android.app.Activity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
@@ -45,6 +46,7 @@ import com.practice.goaltracker.ui.addmoney.AddMoneyViewModel
 import com.practice.goaltracker.ui.addmoney.MoneyMode
 import com.practice.goaltracker.ui.calendar.CalendarScreen
 import com.practice.goaltracker.ui.components.GoalBottomBar
+import com.practice.goaltracker.ui.components.LocalBarPadding
 import com.practice.goaltracker.ui.components.NavTab
 import com.practice.goaltracker.ui.components.UndoSnackbarHost
 import com.practice.goaltracker.ui.detail.DetailScreen
@@ -108,10 +110,12 @@ fun AppShell() {
             }
         },
     ) { padding ->
+        // Screens scroll underneath the bar; they keep this much clear at the bottom.
+        CompositionLocalProvider(LocalBarPadding provides padding.calculateBottomPadding()) {
         NavHost(
             navController = navController,
             startDestination = GoalsRoute,
-            modifier = Modifier.padding(padding),
+            modifier = Modifier,
             enterTransition = { EnterTransition.None },
             exitTransition = { ExitTransition.None },
         ) {
@@ -174,6 +178,7 @@ fun AppShell() {
                     onGoalClick = { id -> navController.navigate(GoalDetailRoute(id)) },
                 )
             }
+        }
         }
     }
 

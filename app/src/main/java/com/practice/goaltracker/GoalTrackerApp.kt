@@ -24,8 +24,8 @@ class GoalTrackerApp : Application() {
 
         // Keep the daily reminder job in step with the saved on/off choice.
         container.applicationScope.launch {
-            val enabled = container.settingsRepository.settings.first().remindersEnabled
-            container.reminderScheduler.sync(enabled)
+            val saved = container.settingsRepository.settings.first()
+            container.reminderScheduler.sync(saved.remindersEnabled, saved.reminderTime)
         }
     }
 
