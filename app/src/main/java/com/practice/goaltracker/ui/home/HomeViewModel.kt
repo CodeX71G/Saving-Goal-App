@@ -11,14 +11,12 @@ import com.practice.goaltracker.domain.Goal
 import com.practice.goaltracker.domain.GoalProgress
 import com.practice.goaltracker.domain.MoneyFormat
 import com.practice.goaltracker.ui.components.GoalRowUi
-import com.practice.goaltracker.ui.debug.addSampleGoals
 import com.practice.goaltracker.ui.theme.JarTintKey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.text.NumberFormat
 import java.time.Instant
@@ -65,11 +63,6 @@ class HomeViewModel(
 
     fun selectTab(tab: HomeTab) {
         selectedTab.value = tab
-    }
-
-    /** TEMPORARY: inserts demo goals so Home has something to show before step 9. */
-    fun addDemoGoals() {
-        viewModelScope.launch { addSampleGoals(goals) }
     }
 
     companion object {

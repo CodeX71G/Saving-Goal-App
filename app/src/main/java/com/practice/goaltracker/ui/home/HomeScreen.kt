@@ -3,7 +3,6 @@ package com.practice.goaltracker.ui.home
 import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,7 +35,6 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -71,7 +69,6 @@ fun HomeScreen(
         onGoalClick = onGoalClick,
         onDarkModeClick = { /* step 16: theme choice */ },
         onRemindersClick = { /* step 17: reminders */ },
-        onTitleLongPress = viewModel::addDemoGoals, // TEMPORARY until step 9
         modifier = modifier,
     )
 }
@@ -83,7 +80,6 @@ fun HomeContent(
     onGoalClick: (String) -> Unit,
     onDarkModeClick: () -> Unit,
     onRemindersClick: () -> Unit,
-    onTitleLongPress: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = GoalTheme.colors
@@ -124,9 +120,6 @@ fun HomeContent(
                 text = stringResource(R.string.home_title),
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.pointerInput(Unit) {
-                    detectTapGestures(onLongPress = { onTitleLongPress() })
-                },
             )
             if (state.completedCount > 0 || state.tab == HomeTab.Completed) {
                 TabSwitch(state, onTabSelect)
@@ -303,7 +296,7 @@ private val PreviewState = HomeUiState(
 
 @Composable
 private fun PreviewHome(state: HomeUiState) {
-    HomeContent(state, {}, {}, {}, {}, {})
+    HomeContent(state, {}, {}, {}, {})
 }
 
 @Preview(name = "Light", showBackground = true, widthDp = 390, heightDp = 780)

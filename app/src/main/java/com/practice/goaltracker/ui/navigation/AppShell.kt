@@ -3,9 +3,7 @@ package com.practice.goaltracker.ui.navigation
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,13 +14,17 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -30,11 +32,14 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.practice.goaltracker.GoalTrackerApp
 import com.practice.goaltracker.R
 import com.practice.goaltracker.ui.components.GoalBottomBar
 import com.practice.goaltracker.ui.components.NavTab
 import com.practice.goaltracker.ui.home.HomeScreen
-import com.practice.goaltracker.ui.theme.GoalTheme
+import com.practice.goaltracker.ui.newgoal.NewGoalSheetContent
+import com.practice.goaltracker.ui.newgoal.NewGoalViewModel
+import kotlinx.coroutines.launch
 
 /** The whole app frame: tab content above, bottom bar below, New goal sheet on top. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -50,6 +55,8 @@ fun AppShell() {
         else -> NavTab.Goals
     }
     var showNewGoal by rememberSaveable { mutableStateOf(false) }
+    val app = LocalContext.current.applicationContext as GoalTrackerApp
+    val newGoalViewModel: NewGoalViewModel = viewModel(factory = NewGoalViewModel.factory(app.container))
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -57,7 +64,10 @@ fun AppShell() {
             GoalBottomBar(
                 selected = selected,
                 onTabClick = { navController.navigateToTab(it) },
-                onAddClick = { showNewGoal = true },
+                onAddClick = {
+                    newGoalViewModel.reset()
+                    showNewGoal = true
+                },
             )
         },
     ) { padding ->
@@ -76,14 +86,30 @@ fun AppShell() {
     }
 
     if (showNewGoal) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val scope = rememberCoroutineScope()
+        val newGoalState by newGoalViewModel.uiState.collectAsStateWithLifecycle()
         ModalBottomSheet(
             onDismissRequest = { showNewGoal = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            sheetState = sheetState,
             shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
-            containerColor = GoalTheme.colors.card,
+            containerColor = MaterialTheme.colorScheme.background,
         ) {
-            // Empty on purpose: step 9 builds the New goal form here.
-            Spacer(Modifier.height(360.dp))
+            NewGoalSheetContent(
+                state = newGoalState,
+                onNameChange = newGoalViewModel::setName,
+                onTargetChange = newGoalViewModel::setTarget,
+                onStartChange = newGoalViewModel::setStart,
+                onModeChange = newGoalViewModel::setMode,
+                onEndDateChange = newGoalViewModel::setByDateEnd,
+                onDaysChange = newGoalViewModel::setDays,
+                onTintChange = newGoalViewModel::setTint,
+                onCreate = {
+                    newGoalViewModel.save {
+                        scope.launch { sheetState.hide() }.invokeOnCompletion { showNewGoal = false }
+                    }
+                },
+            )
         }
     }
 }

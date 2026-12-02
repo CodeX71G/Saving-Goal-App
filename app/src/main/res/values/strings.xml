@@ -37,4 +37,21 @@
         <item quantity="one">%1$d day left</item>
         <item quantity="other">%1$d days left</item>
     </plurals>
+    <!-- New goal sheet -->
+    <string name="newgoal_name">Name</string>
+    <string name="newgoal_target">Target</string>
+    <string name="newgoal_starts">Starts</string>
+    <string name="newgoal_ends">Ends</string>
+    <string name="newgoal_days">Days</string>
+    <string name="newgoal_by_date">By date</string>
+    <string name="newgoal_in_days">In days</string>
+    <string name="newgoal_ends_on">ends %1$s</string>
+    <string name="newgoal_per_day">%1$s a day</string>
+    <string name="newgoal_create">Create goal</string>
+    <string name="newgoal_error_name">Enter a name</string>
+    <string name="newgoal_error_target">Enter an amount</string>
+    <string name="newgoal_error_end">Pick a later date</string>
+    <string name="newgoal_error_days">Enter days</string>
+    <string name="action_ok">OK</string>
+    <string name="action_cancel">Cancel</string>
 </resources>
