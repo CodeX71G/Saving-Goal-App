@@ -18,29 +18,6 @@
     <string name="tint_sky">Sky</string>
     <string name="tint_blush">Blush</string>
 
-    <!-- Theme check screen (developer only, removed in step 6) -->
-    <string name="theme_title">Theme</string>
-    <string name="theme_dark">Dark</string>
-    <string name="theme_colors">Colors</string>
-    <string name="theme_jars">Jar tints</string>
-    <string name="theme_gold">Gold coins</string>
-    <string name="theme_status">Status</string>
-    <string name="theme_bar">Bottom bar</string>
-    <string name="theme_type">Type</string>
-    <string name="theme_sample_name">Wedding fund</string>
-    <string name="theme_sample_amount">$7,800</string>
-
-    <!-- Data check panel (developer only, removed in step 6) -->
-    <string name="debug_data">Data</string>
-    <string name="debug_counts">%1$d active · %2$d completed · %3$s</string>
-    <string name="debug_saved_of">%1$s of %2$s</string>
-    <string name="debug_add_sample">Add sample goal</string>
-    <string-array name="debug_sample_names">
-        <item>Wedding fund</item>
-        <item>New laptop</item>
-        <item>Trip to Japan</item>
-        <item>Emergency fund</item>
-        <item>Car down payment</item>
-        <item>Camera</item>
-    </string-array>
+    <!-- New goal -->
+    <string name="new_goal">New goal</string>
 </resources>
