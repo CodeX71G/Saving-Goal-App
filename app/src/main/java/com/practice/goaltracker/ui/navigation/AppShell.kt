@@ -42,6 +42,7 @@ import com.practice.goaltracker.R
 import com.practice.goaltracker.ui.addmoney.AddMoneySheetContent
 import com.practice.goaltracker.ui.addmoney.AddMoneyViewModel
 import com.practice.goaltracker.ui.addmoney.MoneyMode
+import com.practice.goaltracker.ui.calendar.CalendarScreen
 import com.practice.goaltracker.ui.components.GoalBottomBar
 import com.practice.goaltracker.ui.components.NavTab
 import com.practice.goaltracker.ui.components.UndoSnackbarHost
@@ -143,7 +144,9 @@ fun AppShell() {
                 )
             }
             composable<InsightsRoute> { InsightsScreen() }
-            composable<CalendarRoute> { EmptyScreen(stringResource(R.string.nav_calendar)) }
+            composable<CalendarRoute> {
+                CalendarScreen(onGoalClick = { id -> navController.navigate(GoalDetailRoute(id)) })
+            }
             composable<SettingsRoute> { EmptyScreen(stringResource(R.string.nav_settings)) }
         }
     }

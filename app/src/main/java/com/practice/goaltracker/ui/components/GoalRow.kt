@@ -54,6 +54,8 @@ fun GoalRow(
     row: GoalRowUi,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Replaces the left caption under the name (the Calendar uses "Deadline"). */
+    caption: String? = null,
 ) {
     val colors = GoalTheme.colors
     val tint = colors.tint(row.tint)
@@ -93,7 +95,7 @@ fun GoalRow(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = if (row.isCompleted) {
+                    text = caption ?: if (row.isCompleted) {
                         stringResource(R.string.home_reached, row.reachedLabel)
                     } else {
                         daysLeftText(row)

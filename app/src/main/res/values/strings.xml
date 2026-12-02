@@ -111,4 +111,24 @@
     <string name="insights_saved">Saved</string>
     <string name="insights_by_goal">By goal</string>
     <string name="insights_range_months">%1$d months</string>
+    <!-- Calendar -->
+    <string name="calendar_previous_month">Previous month</string>
+    <string name="calendar_next_month">Next month</string>
+    <string name="calendar_today">Today</string>
+    <string name="calendar_tomorrow">Tomorrow</string>
+    <string name="calendar_yesterday">Yesterday</string>
+    <plurals name="calendar_in_days">
+        <item quantity="one">In %1$d day</item>
+        <item quantity="other">In %1$d days</item>
+    </plurals>
+    <plurals name="calendar_days_ago">
+        <item quantity="one">%1$d day ago</item>
+        <item quantity="other">%1$d days ago</item>
+    </plurals>
+    <string name="calendar_deadline">Deadline</string>
+    <string name="calendar_deposit_at">Deposit \u00B7 %1$s</string>
+    <string name="calendar_withdrawal_at">Withdrawal \u00B7 %1$s</string>
+    <string name="calendar_plus">+%1$s</string>
+    <string name="calendar_minus">\u2212%1$s</string>
+    <string name="calendar_saved_of">%1$s of %2$s</string>
 </resources>

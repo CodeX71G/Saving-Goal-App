@@ -72,7 +72,7 @@ class HomeViewModel(
     }
 }
 
-private fun Goal.toRow(currencyCode: String, today: LocalDate): GoalRowUi {
+internal fun Goal.toRow(currencyCode: String, today: LocalDate): GoalRowUi {
     val progress = GoalProgress.of(this, today)
     val tint = runCatching { JarTintKey.valueOf(jarTint) }.getOrDefault(JarTintKey.Sage)
     return GoalRowUi(
