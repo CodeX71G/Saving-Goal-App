@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
@@ -45,9 +46,9 @@ enum class NavTab(@DrawableRes val icon: Int, val label: Int) {
     Settings(R.drawable.ic_nav_settings, R.string.nav_settings),
 }
 
-private val BarHeight = 86.dp
-private val FabSize = 70.dp
-private val FabRise = 28.dp
+private val BarHeight = 60.dp
+private val FabSize = 84.dp
+private val FabRise = 36.dp
 
 /**
  * Bottom bar "D" from the canvas: solid dark green, white icons and labels,
@@ -74,12 +75,11 @@ fun GoalBottomBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(BarHeight)
-                    .padding(top = 14.dp),
+                    .height(BarHeight),
             ) {
                 BarTab(NavTab.Goals, selected == NavTab.Goals, onTabClick, Modifier.weight(1f))
                 BarTab(NavTab.Insights, selected == NavTab.Insights, onTabClick, Modifier.weight(1f))
-                Spacer(Modifier.width(84.dp))
+                Spacer(Modifier.width(FabSize + 12.dp))
                 BarTab(NavTab.Calendar, selected == NavTab.Calendar, onTabClick, Modifier.weight(1f))
                 BarTab(NavTab.Settings, selected == NavTab.Settings, onTabClick, Modifier.weight(1f))
             }
@@ -98,7 +98,7 @@ fun GoalBottomBar(
                 painter = painterResource(R.drawable.ic_add),
                 contentDescription = stringResource(R.string.new_goal),
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(34.dp),
+                modifier = Modifier.size(42.dp),
             )
         }
     }
@@ -115,13 +115,14 @@ private fun BarTab(
     val content = if (active) colors.navContent else colors.navContentMuted
     Column(
         modifier = modifier
+            .fillMaxHeight()
             .selectable(selected = active, role = Role.Tab, onClick = { onClick(tab) }),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.Center,
     ) {
         Box(
             modifier = Modifier
-                .size(width = 64.dp, height = 32.dp)
+                .size(width = 60.dp, height = 28.dp)
                 .background(if (active) colors.navActivePill else Color.Transparent, PillShape),
             contentAlignment = Alignment.Center,
         ) {
@@ -129,14 +130,14 @@ private fun BarTab(
                 painter = painterResource(tab.icon),
                 contentDescription = null,
                 tint = content,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(22.dp),
             )
         }
         Text(
             text = stringResource(tab.label),
             color = content,
-            fontSize = 12.sp,
-            lineHeight = 16.sp,
+            fontSize = 11.sp,
+            lineHeight = 14.sp,
             fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
             maxLines = 1,
         )

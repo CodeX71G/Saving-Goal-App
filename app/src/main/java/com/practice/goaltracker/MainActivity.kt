@@ -17,6 +17,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Let the app colour reach under the 3-button navigation bar (no grey scrim).
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            window.isNavigationBarContrastEnforced = false
+        }
         val settings = (application as GoalTrackerApp).container.settingsRepository
         setContent {
             // The user's choice from Settings; "System" follows the phone.

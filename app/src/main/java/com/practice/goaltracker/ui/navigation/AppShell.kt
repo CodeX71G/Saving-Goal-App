@@ -2,6 +2,7 @@ package com.practice.goaltracker.ui.navigation
 
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -12,7 +13,12 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.rememberModalBottomSheetState
+import android.app.Activity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
@@ -73,7 +79,20 @@ fun AppShell() {
     var showAddMoney by rememberSaveable { mutableStateOf(false) }
     val addMoneyViewModel: AddMoneyViewModel = viewModel(factory = AddMoneyViewModel.factory(app.container))
 
+    // Each screen handles the status bar itself and the bar handles the nav bar,
+    // so the Scaffold must not add system insets a second time.
+    val view = LocalView.current
+    val lightBackground = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    SideEffect {
+        val window = (view.context as? Activity)?.window ?: return@SideEffect
+        val controller = WindowCompat.getInsetsController(window, view)
+        // Green bar on tab screens needs light icons; plain screens follow the theme.
+        controller.isAppearanceLightNavigationBars = onDetail && lightBackground
+        controller.isAppearanceLightStatusBars = lightBackground
+    }
+
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { UndoSnackbarHost(snackbarHostState) },
         bottomBar = {
