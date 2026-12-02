@@ -1,24 +1,26 @@
 Last updated: 2026-12-02
 
-# Chat History
+# চ্যাট হিস্টোরি
 
-## 2026-12-02
-- Project created: practice Android apps with AI; app 1 = Goal Tracker for savings goals.
-- Compared design concepts on a canvas; chose "savings jars" (reason: unique, not generic AI look).
-- Home = clean list; bottom nav bar D chosen (solid dark green, raised white + circle).
-- Wrote an 18-step build plan, one thread per step, to save the user's tokens.
-- Steps 1-13 built and committed: setup, theme, database, repository + settings, progress maths, app shell, jar with coins, home, new goal, detail, add money, coin-drop animation, insights.
-- Step 14: Calendar designed and approved. Step 15: Calendar screen built.
-- Steps 16-17 built: Settings, Reminders + bell.
-- Phone test found layout problems; fix thread corrected insets, header gap, edge-to-edge lists, scroll behind bars, smaller + button.
-- Reminder time made user-selectable (decision: user picks the time, not fixed).
-- README added with package rename notes (package name must be changeable from one place).
-- Skill "android-compose-app-rules" saved to the user's skills.
-- Git repo created, remote Saving-Goal-App on GitHub; commits are local until the user pushes.
-- Memory notes added to the repo so any new chat can continue cold.
+## ২০২৬-১২-০২
+- প্রজেক্ট শুরু: AI দিয়ে প্র্যাকটিস অ্যান্ড্রয়েড অ্যাপ; অ্যাপ ১ = সঞ্চয়ের লক্ষ্যের Goal Tracker।
+- ক্যানভাসে কনসেপ্ট তুলনা করে "savings jars" বাছা হলো (কারণ: ইউনিক, সাধারণ AI চেহারা নয়)।
+- Home = পরিষ্কার লিস্ট; নেভ বার D বাছা হলো (গাঢ় সবুজ, উঁচু সাদা + বৃত্ত)।
+- ১৮ ধাপের বিল্ড প্ল্যান; প্রতি ধাপে একটা থ্রেড, টোকেন বাঁচাতে।
+- ধাপ ১-১৩ বানানো ও কমিট: setup, theme, database, repository + settings, progress maths, app shell, কয়েনসহ জার, home, new goal, detail, add money, coin-drop অ্যানিমেশন, insights।
+- ধাপ ১৪: Calendar ডিজাইন অনুমোদিত। ধাপ ১৫: Calendar স্ক্রিন বানানো।
+- ধাপ ১৬-১৭: Settings, Reminders + bell।
+- ফোনে টেস্টে layout সমস্যা পাওয়া গেল; ফিক্স থ্রেডে insets, header ফাঁক, edge-to-edge লিস্ট, বারের নিচে স্ক্রল, ছোট + বাটন ঠিক হলো।
+- Reminder সময় ইউজার নিজে বাছবেন (সিদ্ধান্ত: নির্দিষ্ট সময় নয়)।
+- README যোগ হলো প্যাকেজ রিনেম নোটসহ।
+- স্কিল "android-compose-app-rules" ইউজারের স্কিলে সেভ হয়েছে।
+- Git repo তৈরি, রিমোট Saving-Goal-App; কমিট লোকাল, ইউজার পুশ করবেন।
+- repo-তে মেমোরি নোট যোগ হলো যাতে নতুন চ্যাটে কিছু আবার বলতে না হয়; নোট বাংলায় লেখার সিদ্ধান্ত (ইউজার নিজে পড়ে মেলাবেন)।
+- নিয়ম যোগ: প্যাকেজ নাম বদলাতে IDE Refactor > Rename package, তারপর namespace ও applicationId একই নামে; অ্যাপের নাম strings.xml-এ।
 
-## Pending
-- User checks steps 6-17 on the phone; problems go in that step's thread.
-- Step 18 final review (Opus 5.5 High).
-- Push to GitHub from the user's PC.
-- Later: Google sign-in + backup to the user's own Google account.
+## বাকি কাজ (Pending)
+- ইউজার ফোনে ধাপ ৬-১৭ যাচাই করবেন; সমস্যা ওই ধাপের থ্রেডে।
+- ধাপ ১৮ ফাইনাল রিভিউ (Opus 5.5 High)।
+- পিসি থেকে GitHub-এ পুশ।
+- স্কিল android-compose-app-rules-এ প্যাকেজ রিনেম নিয়ম যোগ করা।
+- পরে: নিজের Google অ্যাকাউন্টে sign-in + ব্যাকআপ।

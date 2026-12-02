@@ -1,45 +1,52 @@
 Last updated: 2026-12-02
 
-# Project Memory: Goal Tracker (practice Android app #1)
+# প্রজেক্ট মেমোরি: Goal Tracker (প্র্যাকটিস অ্যান্ড্রয়েড অ্যাপ #১)
 
-## How to continue in a new chat
-Open this repo, read both files in notes/ and `git log`, then continue with the next step of the build plan. Do not re-ask the user anything listed here.
+## নতুন চ্যাটে কীভাবে চালিয়ে যাবে
+এই repo খোলো, notes/ এর দুটো ফাইল আর `git log` পড়ো, তারপর বিল্ড প্ল্যানের পরের ধাপ থেকে চালিয়ে যাও। এখানে যা লেখা আছে তা ইউজারকে আবার জিজ্ঞেস করবে না।
 
-## App
-- Goal Tracker: savings-goal app (target amount, start/end date or N days; each goal is a jar filling with gold coins). Life/money goals, NOT tasks.
-- Package com.practice.goaltracker, Kotlin + Jetpack Compose (Material3), AGP 9.0.1, compileSdk/targetSdk 36, minSdk 24.
-- Libraries downgraded to fit SDK 36: coreKtx 1.17.0, lifecycle 2.9.4, activityCompose 1.11.0. Do not upgrade unless AGP/compileSdk are upgraded.
-- Repo: https://github.com/CodeX71G/Saving-Goal-App.git (branch main, private). Local path: D:\Claude\Claude Practice App\Goal App. The user pushes from their own PC.
+## অ্যাপ
+- Goal Tracker: সঞ্চয়ের লক্ষ্যের অ্যাপ (টার্গেট অ্যামাউন্ট, শুরু-শেষ তারিখ বা N দিন; প্রতিটি লক্ষ্য একটি জার, যাতে সোনার কয়েন জমে)। জীবন/টাকার লক্ষ্য, টাস্ক নয়।
+- Package: com.practice.goaltracker, Kotlin + Jetpack Compose (Material3), AGP 9.0.1, compileSdk/targetSdk 36, minSdk 24।
+- SDK 36 এর সাথে মেলাতে লাইব্রেরি নামানো: coreKtx 1.17.0, lifecycle 2.9.4, activityCompose 1.11.0। AGP/compileSdk না বাড়ালে এগুলো বাড়াবে না।
+- Repo: https://github.com/CodeX71G/Saving-Goal-App.git (branch main)। লোকাল পথ: D:\Claude\Claude Practice App\Goal App। পুশ ইউজার নিজের পিসি থেকে করেন।
+- GitHub repo private কি না নিশ্চিত নয়; ইউজার GitHub Settings-এ দেখে নেবেন। Private না হলে notes/ গোপন তথ্য ছাড়া রাখবে।
 
-## Architecture
-- Single module, MVVM. Room + DataStore. Repository interface (GoalRepository), domain package, AppContainer (no Hilt).
-- Money stored as Long cents. UUID string ids, updatedAt and soft `deleted` flag on rows, so a later Google-account backup is possible. Google sign-in/Drive backup is deferred ("later") but architecture must allow it.
-- Package name must be changeable from one place (see README rename notes).
+## আর্কিটেকচার
+- একটাই module, MVVM। Room + DataStore। Repository interface (GoalRepository), domain package, AppContainer (Hilt নেই)।
+- টাকা Long cents হিসেবে। id হলো UUID string, প্রতি row-তে updatedAt ও soft `deleted` flag, যাতে পরে Google অ্যাকাউন্টে ব্যাকআপ যোগ করা যায়। Google sign-in/Drive ব্যাকআপ "পরে", কিন্তু আর্কিটেকচারে জায়গা রাখা আছে।
 
-## Design
-- Final canvas: https://claude.ai/artifact/KouhWXSHV2xsajuGYF3RAo (concept "savings jars"; Home = clean list).
-- Nav bar D: solid dark green, raised white + circle button; tabs Goals | Insights | + | Calendar | Settings.
-- Calendar was designed in step 14 and approved.
+## প্যাকেজ নাম বদলানোর নিয়ম (কঠিন নিয়ম)
+- প্যাকেজ নাম বদলাতে হবে IDE-র Refactor > Rename package দিয়ে, যাতে কোডের ভেতরের package/import সব নতুন নাম দেখায়। শুধু namespace বদলালে কোডে পুরনো নাম থেকে যায়।
+- তারপর namespace আর applicationId একই নতুন নামে সেট করবে।
+- অ্যাপের দৃশ্যমান নাম থাকে strings.xml-এ (app_name)।
+- কোডে প্যাকেজ নাম hard-code করা স্ট্রিং রাখবে না। বিস্তারিত ধাপ README-তে আছে।
 
-## Hard rules
-- UI must never look AI-generated: no advice or explainer sentences, no stat chips, no greetings, no generic charts. Native feel, hand-built, but unique and premium, not bland.
-- All app text in English (app is global), never Bengali.
-- Header and bottom bar use real system insets applied once; lists run full width and scroll under the bars.
-- Package name changeable from one place.
+## ডিজাইন
+- ফাইনাল ক্যানভাস: https://claude.ai/artifact/KouhWXSHV2xsajuGYF3RAo (কনসেপ্ট "savings jars"; Home = পরিষ্কার লিস্ট)।
+- নেভ বার D: গাঢ় সবুজ, উঁচু সাদা + বৃত্ত বাটন; ট্যাব Goals | Insights | + | Calendar | Settings।
+- ধাপ ১৪-তে Calendar ডিজাইন হয়েছে ও অনুমোদিত।
 
-## User preferences
-- User writes Bengali: chat replies in simple Bengali, learning-focused.
-- Limited tokens: one thread per step; errors and small changes go in that step's thread; avoid unnecessary Opus.
-- Models: Sonnet 5.5 Medium by default, Opus 5.5 High for hard steps (7, 12, 14, 18). Always tell the user which model and effort each step runs on.
-- User says "next" to start the next step, then runs Gradle Sync + Run on their phone.
-- Goal: practice building 5-7 full Android apps with AI, later publish via an organization Play Console.
-- Skill "android-compose-app-rules" exists in the user's skills (rules for building these apps).
+## কঠিন নিয়ম
+- UI দেখে যেন কখনো AI-বানানো মনে না হয়: কোনো উপদেশ/ব্যাখ্যার বাক্য নয়, stat chip নয়, শুভেচ্ছা নয়, সাধারণ চার্ট নয়। নেটিভ অনুভূতি, হাতে বানানো, তবু ইউনিক ও প্রিমিয়াম, ফ্যাকাশে নয়।
+- অ্যাপের সব লেখা ইংরেজিতে (অ্যাপ গ্লোবাল), কখনো বাংলায় নয়।
+- হেডার ও বটম বার আসল system insets একবারই প্রয়োগ করবে; লিস্ট পুরো প্রস্থে চলবে এবং বারের নিচ দিয়ে স্ক্রল করবে।
+- প্যাকেজ নাম এক জায়গা থেকে বদলানো যাবে।
 
-## Build plan
-- Claude Doc, 18 steps: https://claude.ai/artifact/1m3FqJG5Zb6VKaGdjVgxAE
-- Done and committed (per git log): steps 1-13 and 15-17 (step 14 was the Calendar design, step 15 built the Calendar screen), plus fixes: layout insets and bottom bar, edge-to-edge lists, user-chosen reminder time, README with package rename notes. Step 7 had two small fixes.
-- Next: step 18, final review (Opus 5.5 High). The user is still checking steps 6-17 on a phone.
+## ইউজারের পছন্দ
+- ইউজার বাংলায় লেখেন: চ্যাটের উত্তর সহজ বাংলায়। notes/ ফাইলও বাংলায় (নিজে পড়ে মেলাতে পারার জন্য)। কোড নাম, ফাইল নাম, কমান্ড, ভার্সন, লিংক যেমন আছে তেমন।
+- টোকেন সীমিত: প্রতি ধাপে একটা থ্রেড; এরর ও ছোট বদল ওই ধাপের থ্রেডে; অকারণে Opus নয়।
+- মডেল: ডিফল্ট Sonnet 5.5 Medium, কঠিন ধাপে (৭, ১২, ১৪, ১৮) Opus 5.5 High। প্রতিটি ধাপ কোন মডেল ও effort-এ চলছে ইউজারকে বলবে।
+- ইউজার চ্যাটে "next" বললে পরের ধাপ শুরু; তারপর Gradle Sync + ফোনে Run।
+- লক্ষ্য: AI দিয়ে ৫-৭টি পূর্ণ অ্যান্ড্রয়েড অ্যাপ বানানো শেখা, পরে organization Play Console-এ প্রকাশ।
+- স্কিল "android-compose-app-rules" ইউজারের স্কিলে আছে। নতুন অ্যাপে ওই স্কিলে প্যাকেজ নাম বদলানোর নিয়ম (উপরে) যোগ করা বাকি।
+- দরকার হলে pending কাজ, নোট বা .md ফাইল বানানো যাবে।
 
-## Open items
-- Push to GitHub from the user's PC.
-- Uncommitted: .idea/gradle.xml and .idea/misc.xml changes (IDE noise).
+## বিল্ড প্ল্যান
+- Claude Doc, ১৮ ধাপ: https://claude.ai/artifact/1m3FqJG5Zb6VKaGdjVgxAE
+- git log অনুযায়ী সম্পন্ন ও কমিট: ধাপ ১-১৩ ও ১৫-১৭ (ধাপ ১৪ ছিল Calendar ডিজাইন, ধাপ ১৫-তে Calendar স্ক্রিন বানানো), সাথে ফিক্স: layout insets ও bottom bar, edge-to-edge লিস্ট, ইউজার-নির্বাচিত reminder সময়, প্যাকেজ রিনেম নোটসহ README। ধাপ ৭-এ দুটো ছোট ফিক্স ছিল।
+- পরবর্তী: ধাপ ১৮, ফাইনাল রিভিউ (Opus 5.5 High)। ইউজার এখনো ফোনে ধাপ ৬-১৭ যাচাই করছেন।
+
+## খোলা বিষয়
+- পিসি থেকে GitHub-এ পুশ।
+- অকমিটেড: .idea/gradle.xml ও .idea/misc.xml (IDE-র বদল, গুরুত্বহীন)।
