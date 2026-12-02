@@ -103,6 +103,8 @@ fun AppShell() {
                 val route = entry.toRoute<GoalDetailRoute>()
                 DetailScreen(
                     goalId = route.goalId,
+                    // The coin waits until the Add money sheet has slid away
+                    animationsPaused = showAddMoney,
                     onBack = { navController.popBackStack() },
                     onEdit = { goal ->
                         newGoalViewModel.startEdit(goal)

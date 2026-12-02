@@ -6,15 +6,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
@@ -49,6 +52,32 @@ fun Jar(
     bodyHeight: Dp = JarDefaults.SmallBodyHeight,
     expected: Float? = null,
 ) {
+    JarCanvas(
+        fill = { fill },
+        tint = tint,
+        modifier = modifier,
+        width = width,
+        bodyHeight = bodyHeight,
+        expected = expected,
+    )
+}
+
+/**
+ * The jar itself. [fill], [dropProgress] and [dropFromFill] are lambdas so an animation can feed
+ * them without recomposing: they are read inside the draw block, so only drawing re-runs.
+ * [dropProgress] runs 0..1 for a falling coin; 1 or more means no coin.
+ */
+@Composable
+internal fun JarCanvas(
+    fill: () -> Float,
+    tint: JarTintKey,
+    modifier: Modifier = Modifier,
+    width: Dp = JarDefaults.SmallWidth,
+    bodyHeight: Dp = JarDefaults.SmallBodyHeight,
+    expected: Float? = null,
+    dropProgress: () -> Float = { 1f },
+    dropFromFill: () -> Float = { 0f },
+) {
     val colors = GoalTheme.colors
     val jarTint = colors.tint(tint)
     val gold = colors.gold
@@ -68,7 +97,9 @@ fun Jar(
                 bodyH = bodyH,
                 lidH = lidH,
                 neckH = neckH,
-                fill = fill.coerceIn(0f, 1f),
+                fill = fill().coerceIn(0f, 1f),
+                dropProgress = dropProgress(),
+                dropFromFill = dropFromFill().coerceIn(0f, 1f),
                 expected = expected?.coerceIn(0f, 1f),
                 ink = jarTint.ink,
                 glass = lerp(jarTint.background, Color.White, 0.45f),
@@ -88,6 +119,8 @@ private fun DrawScope.drawJar(
     lidH: Float,
     neckH: Float,
     fill: Float,
+    dropProgress: Float,
+    dropFromFill: Float,
     expected: Float?,
     ink: Color,
     glass: Color,
@@ -97,16 +130,6 @@ private fun DrawScope.drawJar(
 ) {
     val mini = w < 30f
     val bw = if (mini) 1.5f else 2f
-
-    // Lid
-    val lidW = (w * 0.66f).toInt().toFloat()
-    val lidR = if (mini) 3f else 5f
-    drawRoundRect(
-        color = ink,
-        topLeft = Offset((w - lidW) / 2f, 0f),
-        size = Size(lidW, lidH),
-        cornerRadius = CornerRadius(lidR),
-    )
 
     // Neck: glass between two ink walls
     val neckW = (w * 0.56f).toInt().toFloat()
@@ -173,7 +196,69 @@ private fun DrawScope.drawJar(
         )
     }
     drawPath(outline, ink, style = Stroke(width = bw))
+
+    // Falling coin goes in before the lid, so it drops in from behind it
+    if (dropProgress < 1f) {
+        drawFallingCoin(w, bodyTop + bw, iw, ih, dropFromFill, dropProgress, gold)
+    }
+
+    // Lid
+    val lidW = (w * 0.66f).toInt().toFloat()
+    val lidR = if (mini) 3f else 5f
+    drawRoundRect(
+        color = ink,
+        topLeft = Offset((w - lidW) / 2f, 0f),
+        size = Size(lidW, lidH),
+        cornerRadius = CornerRadius(lidR),
+    )
 }
+
+/**
+ * One coin falling into the jar. [q] runs 0..1: the first half is the fall (speeding up,
+ * landing on top of the pile that was there at [fromFill]), the second half it settles and fades
+ * while the fill rises over it.
+ */
+private fun DrawScope.drawFallingCoin(
+    w: Float,
+    interiorTop: Float,
+    iw: Float,
+    ih: Float,
+    fromFill: Float,
+    q: Float,
+    gold: GoldCoinColors,
+) {
+    val cw = max(10f, iw * 0.34f)
+    val ch = cw * 0.40f
+    val t = max(1.5f, ch * 0.32f)
+    val x = (w - cw) / 2f
+    val landTop = interiorTop + (ih * (1f - fromFill) - ch).coerceIn(0f, max(0f, ih - ch))
+    val startTop = -(ch + t) - 2f
+    val top: Float
+    val alpha: Float
+    if (q < FALL_PART) {
+        val u = q / FALL_PART
+        top = startTop + (landTop - startTop) * u * u
+        alpha = 1f
+    } else {
+        val s = (q - FALL_PART) / (1f - FALL_PART)
+        top = landTop + ch * 0.3f * s
+        alpha = 1f - ((s - 0.1f) / 0.8f).coerceIn(0f, 1f)
+    }
+    if (alpha >= 1f) {
+        drawCoin(x, top, cw, ch, t, gold)
+    } else if (alpha > 0f) {
+        val paint = Paint().also { it.alpha = alpha }
+        val bounds = Rect(x - 2f, top - t - 2f, x + cw + 2f, top + ch + 2f)
+        drawIntoCanvas { canvas ->
+            canvas.saveLayer(bounds, paint)
+            drawCoin(x, top, cw, ch, t, gold)
+            canvas.restore()
+        }
+    }
+}
+
+/** Share of the drop animation spent falling; the rest is settling. */
+internal const val FALL_PART = 0.5f
 
 /** Rows of loose coins, each row offset from the one below, the top row a little ragged. */
 private fun DrawScope.drawCoins(iw: Float, ih: Float, fill: Float, gold: GoldCoinColors) {

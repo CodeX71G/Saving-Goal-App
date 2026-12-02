@@ -60,7 +60,7 @@ import com.practice.goaltracker.GoalTrackerApp
 import com.practice.goaltracker.R
 import com.practice.goaltracker.domain.Goal
 import com.practice.goaltracker.domain.GoalStatus
-import com.practice.goaltracker.ui.components.Jar
+import com.practice.goaltracker.ui.components.AnimatedJar
 import com.practice.goaltracker.ui.components.JarDefaults
 import com.practice.goaltracker.ui.theme.GoalTheme
 import com.practice.goaltracker.ui.theme.GoalTrackerTheme
@@ -81,6 +81,7 @@ fun DetailScreen(
     onWithdraw: (Goal) -> Unit,
     onSaveAgain: (Goal) -> Unit,
     modifier: Modifier = Modifier,
+    animationsPaused: Boolean = false,
 ) {
     val app = LocalContext.current.applicationContext as GoalTrackerApp
     val viewModel: DetailViewModel = viewModel(
@@ -104,6 +105,7 @@ fun DetailScreen(
         },
         onSaveAgain = { state.goal?.let(onSaveAgain) },
         modifier = modifier,
+        animationsPaused = animationsPaused,
     )
 }
 
@@ -118,6 +120,7 @@ fun DetailContent(
     modifier: Modifier = Modifier,
     onArchive: () -> Unit = {},
     onSaveAgain: () -> Unit = {},
+    animationsPaused: Boolean = false,
 ) {
     val colors = GoalTheme.colors
     val sage = colors.sage.background
@@ -155,7 +158,7 @@ fun DetailContent(
                         .padding(horizontal = 16.dp),
                 ) {
                     Spacer(Modifier.height(16.dp))
-                    Hero(state)
+                    Hero(state, animationsPaused)
                     val rates = state.rates
                     if (state.isCompleted) {
                         Spacer(Modifier.height(16.dp))
@@ -249,7 +252,7 @@ private fun CircleIconButton(icon: Int, description: String, onClick: () -> Unit
 
 /** Big jar on a shelf at the left, status, saved amount and days left at the right. */
 @Composable
-private fun Hero(state: DetailUiState) {
+private fun Hero(state: DetailUiState, animationsPaused: Boolean) {
     val colors = GoalTheme.colors
     Row(
         Modifier
@@ -259,12 +262,16 @@ private fun Hero(state: DetailUiState) {
         horizontalArrangement = Arrangement.spacedBy(22.dp),
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Jar(
+            AnimatedJar(
                 fill = state.fill,
                 tint = state.tint,
                 width = JarDefaults.LargeWidth,
                 bodyHeight = JarDefaults.LargeBodyHeight,
                 expected = if (state.isCompleted) null else state.todayFraction,
+                savedMinor = state.goal?.savedMinor ?: 0L,
+                coinDrop = true,
+                ready = !state.isLoading,
+                paused = animationsPaused,
             )
             Box(
                 Modifier

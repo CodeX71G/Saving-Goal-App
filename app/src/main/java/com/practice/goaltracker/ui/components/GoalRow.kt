@@ -65,7 +65,7 @@ fun GoalRow(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Column(Modifier.padding(top = 2.dp)) {
-            Jar(
+            AnimatedJar(
                 fill = row.fill,
                 tint = row.tint,
                 width = JarDefaults.SmallWidth,
