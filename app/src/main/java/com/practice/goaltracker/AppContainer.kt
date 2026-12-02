@@ -10,6 +10,7 @@ import com.practice.goaltracker.data.repository.GoalRepository
 import com.practice.goaltracker.data.repository.RoomGoalRepository
 import com.practice.goaltracker.data.settings.DataStoreSettingsRepository
 import com.practice.goaltracker.data.settings.SettingsRepository
+import com.practice.goaltracker.reminders.ReminderScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -36,4 +37,6 @@ class AppContainer(context: Context) {
     }
 
     val settingsRepository: SettingsRepository by lazy { DataStoreSettingsRepository(settingsDataStore) }
+
+    val reminderScheduler: ReminderScheduler by lazy { ReminderScheduler(appContext) }
 }

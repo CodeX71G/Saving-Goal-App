@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.practice.goaltracker.AppContainer
 import com.practice.goaltracker.data.settings.SettingsRepository
 import com.practice.goaltracker.data.settings.ThemeMode
+import com.practice.goaltracker.reminders.ReminderScheduler
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -24,14 +25,16 @@ data class CurrencyOption(val code: String, val name: String, val symbol: String
 data class SettingsUiState(
     val themeMode: ThemeMode = ThemeMode.System,
     val currency: CurrencyOption = currencyOption("USD"),
+    val remindersEnabled: Boolean = false,
 )
 
 class SettingsViewModel(
     private val settings: SettingsRepository,
+    private val reminders: ReminderScheduler,
 ) : ViewModel() {
 
     val uiState: StateFlow<SettingsUiState> = settings.settings
-        .map { SettingsUiState(it.themeMode, currencyOption(it.currencyCode)) }
+        .map { SettingsUiState(it.themeMode, currencyOption(it.currencyCode), it.remindersEnabled) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
     fun setThemeMode(mode: ThemeMode) {
@@ -42,9 +45,21 @@ class SettingsViewModel(
         viewModelScope.launch { settings.setCurrencyCode(code) }
     }
 
+    /** Saves the choice and starts or stops the daily job. */
+    fun setRemindersEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            settings.setRemindersEnabled(enabled)
+            reminders.sync(enabled)
+        }
+    }
+
+    fun sendTestReminder() {
+        reminders.sendTest()
+    }
+
     companion object {
         fun factory(container: AppContainer) = viewModelFactory {
-            initializer { SettingsViewModel(container.settingsRepository) }
+            initializer { SettingsViewModel(container.settingsRepository, container.reminderScheduler) }
         }
     }
 }

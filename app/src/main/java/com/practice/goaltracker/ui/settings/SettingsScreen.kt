@@ -1,6 +1,11 @@
 package com.practice.goaltracker.ui.settings
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,6 +32,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -52,17 +59,23 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.practice.goaltracker.GoalTrackerApp
 import com.practice.goaltracker.R
 import com.practice.goaltracker.data.settings.ThemeMode
+import com.practice.goaltracker.domain.ReminderPlanner
 import com.practice.goaltracker.ui.theme.GoalTheme
 import com.practice.goaltracker.ui.theme.GoalTrackerTheme
 import com.practice.goaltracker.ui.theme.JarTint
 import kotlinx.coroutines.launch
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
-/** The Settings tab: theme, currency, about. Every choice is saved the moment it is tapped. */
+private enum class PendingAction { EnableReminders, SendTest }
+
+/** The Settings tab: theme, reminders, currency, about. Every choice is saved the moment it is tapped. */
 @Composable
 fun SettingsScreen(modifier: Modifier = Modifier) {
     val app = LocalContext.current.applicationContext as GoalTrackerApp
@@ -74,11 +87,40 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             .getOrNull()
             .orEmpty()
     }
+    // Android 13+ asks before the first notification. The tapped action waits for the answer.
+    var pendingAction by remember { mutableStateOf<PendingAction?>(null) }
+    fun perform(action: PendingAction) {
+        when (action) {
+            PendingAction.EnableReminders -> viewModel.setRemindersEnabled(true)
+            PendingAction.SendTest -> viewModel.sendTestReminder()
+        }
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val action = pendingAction
+        pendingAction = null
+        if (granted && action != null) perform(action)
+    }
+    fun withPermission(action: PendingAction) {
+        val missing = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        if (missing) {
+            pendingAction = action
+            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            perform(action)
+        }
+    }
+
     SettingsContent(
         state = state,
         version = version,
         onThemeChange = viewModel::setThemeMode,
         onCurrencyChange = viewModel::setCurrency,
+        onRemindersChange = { on ->
+            if (on) withPermission(PendingAction.EnableReminders) else viewModel.setRemindersEnabled(false)
+        },
+        onSendTest = { withPermission(PendingAction.SendTest) },
         modifier = modifier,
     )
 }
@@ -90,9 +132,14 @@ fun SettingsContent(
     version: String,
     onThemeChange: (ThemeMode) -> Unit,
     onCurrencyChange: (String) -> Unit,
+    onRemindersChange: (Boolean) -> Unit = {},
+    onSendTest: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val colors = GoalTheme.colors
+    val reminderTime = remember {
+        DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(ReminderPlanner.REMINDER_TIME)
+    }
     val sage = colors.sage.background
     val sand = colors.sand.background
     var showCurrencies by rememberSaveable { mutableStateOf(false) }
@@ -135,6 +182,26 @@ fun SettingsContent(
             SectionLabel(R.string.settings_theme)
             SettingsCard {
                 ThemePicker(selected = state.themeMode, onSelect = onThemeChange)
+            }
+
+            SectionLabel(R.string.settings_reminders)
+            SettingsCard {
+                SettingsRow(
+                    icon = R.drawable.ic_notifications,
+                    tint = colors.sky,
+                    title = stringResource(R.string.settings_daily_reminder),
+                    value = reminderTime,
+                    onClick = { onRemindersChange(!state.remindersEnabled) },
+                    trailing = { ReminderSwitch(state.remindersEnabled, onRemindersChange) },
+                )
+                RowDivider()
+                SettingsRow(
+                    icon = R.drawable.ic_check_circle,
+                    tint = colors.sage,
+                    title = stringResource(R.string.settings_send_test),
+                    showChevron = true,
+                    onClick = onSendTest,
+                )
             }
 
             SectionLabel(R.string.settings_money)
@@ -227,10 +294,11 @@ private fun SettingsRow(
     icon: Int,
     tint: JarTint,
     title: String,
-    value: String,
     modifier: Modifier = Modifier,
+    value: String = "",
     showChevron: Boolean = false,
     onClick: (() -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val clickable = if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier
     Row(
@@ -261,13 +329,15 @@ private fun SettingsRow(
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.weight(1f),
         )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            color = GoalTheme.colors.mute,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        if (value.isNotEmpty()) {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodyMedium,
+                color = GoalTheme.colors.mute,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         if (showChevron) {
             Icon(
                 painter = painterResource(R.drawable.ic_chevron_right),
@@ -276,7 +346,25 @@ private fun SettingsRow(
                 modifier = Modifier.size(20.dp),
             )
         }
+        trailing?.invoke()
     }
+}
+
+/** Green track and lime thumb, like the canvas. */
+@Composable
+private fun ReminderSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Switch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        colors = SwitchDefaults.colors(
+            checkedThumbColor = GoalTheme.colors.lime,
+            checkedTrackColor = MaterialTheme.colorScheme.primary,
+            checkedBorderColor = Color.Transparent,
+            uncheckedThumbColor = GoalTheme.colors.mute,
+            uncheckedTrackColor = GoalTheme.colors.line,
+            uncheckedBorderColor = Color.Transparent,
+        ),
+    )
 }
 
 // Fixed colors for the little page drawings: they show each theme, whatever the app theme is now.

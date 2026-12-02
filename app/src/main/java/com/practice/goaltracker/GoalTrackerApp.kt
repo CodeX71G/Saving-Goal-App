@@ -3,6 +3,7 @@ package com.practice.goaltracker
 import android.app.Application
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class GoalTrackerApp : Application() {
@@ -19,6 +20,12 @@ class GoalTrackerApp : Application() {
         container.applicationScope.launch(Dispatchers.IO) {
             val db = container.database.openHelper.writableDatabase
             Log.d(TAG, "Database ready: ${db.path}")
+        }
+
+        // Keep the daily reminder job in step with the saved on/off choice.
+        container.applicationScope.launch {
+            val enabled = container.settingsRepository.settings.first().remindersEnabled
+            container.reminderScheduler.sync(enabled)
         }
     }
 

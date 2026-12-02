@@ -142,4 +142,19 @@
     <string name="settings_about">About</string>
     <string name="settings_app">App</string>
     <string name="settings_version">Version</string>
+    <!-- Reminders -->
+    <string name="reminders_title">Reminders</string>
+    <string name="reminders_empty">No upcoming reminders</string>
+    <string name="reminders_deadline">Deadline</string>
+    <string name="reminders_deposit">Deposit</string>
+    <string name="reminders_caption">%1$s \u00B7 %2$s</string>
+    <string name="settings_reminders">Reminders</string>
+    <string name="settings_daily_reminder">Daily reminder</string>
+    <string name="settings_send_test">Send test reminder</string>
+    <string name="notif_channel_name">Reminders</string>
+    <string name="notif_deadline_today">Deadline today</string>
+    <string name="notif_deadline_tomorrow">Deadline tomorrow</string>
+    <string name="notif_deposit_today">Deposit today</string>
+    <string name="notif_test_title">Test reminder</string>
+    <string name="notif_test_text">Reminders are working</string>
 </resources>

@@ -59,6 +59,7 @@ import com.practice.goaltracker.ui.theme.JarTintKey
 @Composable
 fun HomeScreen(
     onGoalClick: (String) -> Unit,
+    onRemindersClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val app = LocalContext.current.applicationContext as GoalTrackerApp
@@ -71,7 +72,7 @@ fun HomeScreen(
         onGoalClick = onGoalClick,
         // Same setting as in Settings: flips between Light and Dark.
         onDarkModeClick = { viewModel.setThemeMode(if (isDark) ThemeMode.Light else ThemeMode.Dark) },
-        onRemindersClick = { /* step 17: reminders */ },
+        onRemindersClick = onRemindersClick,
         modifier = modifier,
     )
 }

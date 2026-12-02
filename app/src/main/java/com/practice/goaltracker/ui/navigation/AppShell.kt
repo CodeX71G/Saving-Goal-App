@@ -46,6 +46,7 @@ import com.practice.goaltracker.ui.home.HomeScreen
 import com.practice.goaltracker.ui.insights.InsightsScreen
 import com.practice.goaltracker.ui.newgoal.NewGoalSheetContent
 import com.practice.goaltracker.ui.newgoal.NewGoalViewModel
+import com.practice.goaltracker.ui.reminders.RemindersScreen
 import com.practice.goaltracker.ui.settings.SettingsScreen
 import kotlinx.coroutines.launch
 
@@ -62,7 +63,8 @@ fun AppShell() {
         destination?.hasRoute(SettingsRoute::class) == true -> NavTab.Settings
         else -> NavTab.Goals
     }
-    val onDetail = destination?.hasRoute(GoalDetailRoute::class) == true
+    val onDetail = destination?.hasRoute(GoalDetailRoute::class) == true ||
+        destination?.hasRoute(RemindersRoute::class) == true
     var showNewGoal by rememberSaveable { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -95,7 +97,10 @@ fun AppShell() {
             exitTransition = { ExitTransition.None },
         ) {
             composable<GoalsRoute> {
-                HomeScreen(onGoalClick = { id -> navController.navigate(GoalDetailRoute(id)) })
+                HomeScreen(
+                    onGoalClick = { id -> navController.navigate(GoalDetailRoute(id)) },
+                    onRemindersClick = { navController.navigate(RemindersRoute) },
+                )
             }
             composable<GoalDetailRoute> { entry ->
                 val route = entry.toRoute<GoalDetailRoute>()
@@ -144,6 +149,12 @@ fun AppShell() {
                 CalendarScreen(onGoalClick = { id -> navController.navigate(GoalDetailRoute(id)) })
             }
             composable<SettingsRoute> { SettingsScreen() }
+            composable<RemindersRoute> {
+                RemindersScreen(
+                    onBack = { navController.popBackStack() },
+                    onGoalClick = { id -> navController.navigate(GoalDetailRoute(id)) },
+                )
+            }
         }
     }
 
