@@ -1,0 +1,331 @@
+package com.practice.goaltracker.ui.home
+
+import android.content.res.Configuration
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.practice.goaltracker.GoalTrackerApp
+import com.practice.goaltracker.R
+import com.practice.goaltracker.ui.components.GoalRow
+import com.practice.goaltracker.ui.components.GoalRowDivider
+import com.practice.goaltracker.ui.components.Jar
+import com.practice.goaltracker.ui.components.PreviewRows
+import com.practice.goaltracker.ui.theme.GoalTheme
+import com.practice.goaltracker.ui.theme.GoalTrackerTheme
+import com.practice.goaltracker.ui.theme.JarTintKey
+
+/** The Goals tab: header, Active / Completed switch and the goal list. */
+@Composable
+fun HomeScreen(
+    onGoalClick: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val app = LocalContext.current.applicationContext as GoalTrackerApp
+    val viewModel: HomeViewModel = viewModel(factory = HomeViewModel.factory(app.container))
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    HomeContent(
+        state = state,
+        onTabSelect = viewModel::selectTab,
+        onGoalClick = onGoalClick,
+        onDarkModeClick = { /* step 16: theme choice */ },
+        onRemindersClick = { /* step 17: reminders */ },
+        onTitleLongPress = viewModel::addDemoGoals, // TEMPORARY until step 9
+        modifier = modifier,
+    )
+}
+
+@Composable
+fun HomeContent(
+    state: HomeUiState,
+    onTabSelect: (HomeTab) -> Unit,
+    onGoalClick: (String) -> Unit,
+    onDarkModeClick: () -> Unit,
+    onRemindersClick: () -> Unit,
+    onTitleLongPress: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = GoalTheme.colors
+    val sage = colors.sage.background
+    val sand = colors.sand.background
+    Column(
+        modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .drawBehind {
+                // Two soft colour washes behind the header, like the canvas.
+                drawRect(
+                    Brush.radialGradient(
+                        listOf(sage.copy(alpha = 0.75f), Color.Transparent),
+                        center = Offset(size.width * 0.1f, 0f),
+                        radius = size.width * 0.8f,
+                    ),
+                )
+                drawRect(
+                    Brush.radialGradient(
+                        listOf(sand.copy(alpha = 0.6f), Color.Transparent),
+                        center = Offset(size.width * 0.95f, size.width * 0.25f),
+                        radius = size.width * 0.6f,
+                    ),
+                )
+            }
+            .statusBarsPadding(),
+    ) {
+        HomeHeader(onDarkModeClick, onRemindersClick)
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(start = 20.dp, end = 16.dp, top = 22.dp, bottom = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = stringResource(R.string.home_title),
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.pointerInput(Unit) {
+                    detectTapGestures(onLongPress = { onTitleLongPress() })
+                },
+            )
+            if (state.completedCount > 0 || state.tab == HomeTab.Completed) {
+                TabSwitch(state, onTabSelect)
+            }
+        }
+        if (!state.isLoading) {
+            if (state.rows.isEmpty()) {
+                EmptyBox(state.tab)
+            } else {
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp),
+                ) {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(28.dp))
+                            .background(colors.card),
+                    ) {
+                        state.rows.forEachIndexed { index, row ->
+                            if (index > 0) GoalRowDivider()
+                            GoalRow(row = row, onClick = { onGoalClick(row.id) })
+                        }
+                    }
+                    Spacer(Modifier.height(24.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeHeader(onDarkModeClick: () -> Unit, onRemindersClick: () -> Unit) {
+    val colors = GoalTheme.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 16.dp, top = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(
+                Modifier
+                    .size(42.dp)
+                    .background(MaterialTheme.colorScheme.primary, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_nav_goals),
+                    contentDescription = null,
+                    tint = colors.lime,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+            Text(
+                text = stringResource(R.string.app_name),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CircleIconButton(R.drawable.ic_dark_mode, stringResource(R.string.home_dark_mode), onDarkModeClick)
+            CircleIconButton(R.drawable.ic_notifications, stringResource(R.string.home_reminders), onRemindersClick)
+        }
+    }
+}
+
+@Composable
+private fun CircleIconButton(icon: Int, description: String, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(GoalTheme.colors.card)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = description,
+            tint = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.size(22.dp),
+        )
+    }
+}
+
+@Composable
+private fun TabSwitch(state: HomeUiState, onTabSelect: (HomeTab) -> Unit) {
+    Row(
+        Modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(GoalTheme.colors.card)
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        TabPill(
+            label = stringResource(R.string.home_tab_active, state.activeCount),
+            selected = state.tab == HomeTab.Active,
+            onClick = { onTabSelect(HomeTab.Active) },
+        )
+        TabPill(
+            label = stringResource(R.string.home_tab_completed, state.completedCount),
+            selected = state.tab == HomeTab.Completed,
+            onClick = { onTabSelect(HomeTab.Completed) },
+        )
+    }
+}
+
+@Composable
+private fun TabPill(label: String, selected: Boolean, onClick: () -> Unit) {
+    val background = if (selected) MaterialTheme.colorScheme.onBackground else Color.Transparent
+    val content = if (selected) MaterialTheme.colorScheme.background else GoalTheme.colors.mute
+    Box(
+        Modifier
+            .height(30.dp)
+            .clip(RoundedCornerShape(15.dp))
+            .background(background)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .padding(horizontal = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text = label, style = MaterialTheme.typography.labelLarge, color = content, maxLines = 1)
+    }
+}
+
+/** Dashed box with an empty jar, shown when the list has no goals. */
+@Composable
+private fun EmptyBox(tab: HomeTab) {
+    val dashColor = GoalTheme.colors.line
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 14.dp)
+            .height(360.dp)
+            .drawBehind {
+                val stroke = 2.dp.toPx()
+                drawRoundRect(
+                    color = dashColor,
+                    topLeft = Offset(stroke / 2f, stroke / 2f),
+                    size = Size(size.width - stroke, size.height - stroke),
+                    cornerRadius = CornerRadius(30.dp.toPx(), 30.dp.toPx()),
+                    style = Stroke(
+                        width = stroke,
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(10.dp.toPx(), 8.dp.toPx())),
+                    ),
+                )
+            }
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Jar(fill = 0f, tint = JarTintKey.Sand, width = 96.dp, bodyHeight = 118.dp)
+        Spacer(Modifier.height(22.dp))
+        Text(
+            text = stringResource(
+                if (tab == HomeTab.Active) R.string.home_empty_active else R.string.home_empty_completed,
+            ),
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+    }
+}
+
+private val PreviewState = HomeUiState(
+    isLoading = false,
+    activeCount = 3,
+    completedCount = 1,
+    rows = PreviewRows,
+)
+
+@Composable
+private fun PreviewHome(state: HomeUiState) {
+    HomeContent(state, {}, {}, {}, {}, {})
+}
+
+@Preview(name = "Light", showBackground = true, widthDp = 390, heightDp = 780)
+@Composable
+private fun HomeLightPreview() {
+    GoalTrackerTheme(darkTheme = false) { PreviewHome(PreviewState) }
+}
+
+@Preview(name = "Dark", showBackground = true, widthDp = 390, heightDp = 780, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun HomeDarkPreview() {
+    GoalTrackerTheme(darkTheme = true) { PreviewHome(PreviewState) }
+}
+
+@Preview(name = "Empty light", showBackground = true, widthDp = 390, heightDp = 780)
+@Composable
+private fun HomeEmptyLightPreview() {
+    GoalTrackerTheme(darkTheme = false) { PreviewHome(HomeUiState(isLoading = false)) }
+}
+
+@Preview(name = "Empty dark", showBackground = true, widthDp = 390, heightDp = 780, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun HomeEmptyDarkPreview() {
+    GoalTrackerTheme(darkTheme = true) { PreviewHome(HomeUiState(isLoading = false)) }
+}

@@ -20,4 +20,21 @@
 
     <!-- New goal -->
     <string name="new_goal">New goal</string>
+    <!-- Home -->
+    <string name="home_title">My goals</string>
+    <string name="home_tab_active">Active %1$d</string>
+    <string name="home_tab_completed">Completed %1$d</string>
+    <string name="home_empty_active">No goals yet</string>
+    <string name="home_empty_completed">Nothing completed yet</string>
+    <string name="home_dark_mode">Dark mode</string>
+    <string name="home_reminders">Reminders</string>
+    <string name="home_overdue">Overdue</string>
+    <string name="home_due_today">Due today</string>
+    <string name="home_of_target">of %1$s</string>
+    <string name="home_reached">Reached %1$s</string>
+    <string name="home_done">Done</string>
+    <plurals name="home_days_left">
+        <item quantity="one">%1$d day left</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
 </resources>

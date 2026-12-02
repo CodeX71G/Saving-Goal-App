@@ -33,7 +33,7 @@ import androidx.navigation.compose.rememberNavController
 import com.practice.goaltracker.R
 import com.practice.goaltracker.ui.components.GoalBottomBar
 import com.practice.goaltracker.ui.components.NavTab
-import com.practice.goaltracker.ui.debug.JarShowcaseScreen
+import com.practice.goaltracker.ui.home.HomeScreen
 import com.practice.goaltracker.ui.theme.GoalTheme
 
 /** The whole app frame: tab content above, bottom bar below, New goal sheet on top. */
@@ -68,7 +68,7 @@ fun AppShell() {
             enterTransition = { EnterTransition.None },
             exitTransition = { ExitTransition.None },
         ) {
-            composable<GoalsRoute> { JarShowcaseScreen() } // TEMP step 7: replaced by Home in step 8
+            composable<GoalsRoute> { HomeScreen(onGoalClick = { /* step 10: Goal detail */ }) }
             composable<InsightsRoute> { EmptyScreen(stringResource(R.string.nav_insights)) }
             composable<CalendarRoute> { EmptyScreen(stringResource(R.string.nav_calendar)) }
             composable<SettingsRoute> { EmptyScreen(stringResource(R.string.nav_settings)) }
