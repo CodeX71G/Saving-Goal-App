@@ -287,7 +287,7 @@ private fun DrawScope.drawCoins(iw: Float, ih: Float, fill: Float, gold: GoldCoi
  * a shaded face ellipse raised by the rim thickness [t], and a thin inner ring.
  * [top] is where the rim ellipse starts, measured from the top of the jar interior.
  */
-private fun DrawScope.drawCoin(x: Float, top: Float, w: Float, h: Float, t: Float, g: GoldCoinColors) {
+internal fun DrawScope.drawCoin(x: Float, top: Float, w: Float, h: Float, t: Float, g: GoldCoinColors) {
     // Soft contact shadow under the rim
     drawOval(g.drop, Offset(x, top + 1f), Size(w, h))
 

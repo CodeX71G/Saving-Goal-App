@@ -108,4 +108,7 @@
     <string name="done_archive">Archive</string>
     <string name="done_save_again">Save again</string>
     <string name="detail_archived">Archived %1$s</string>
+    <string name="insights_saved">Saved</string>
+    <string name="insights_by_goal">By goal</string>
+    <string name="insights_range_months">%1$d months</string>
 </resources>

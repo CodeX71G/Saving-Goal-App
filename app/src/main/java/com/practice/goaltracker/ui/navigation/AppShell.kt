@@ -47,6 +47,7 @@ import com.practice.goaltracker.ui.components.NavTab
 import com.practice.goaltracker.ui.components.UndoSnackbarHost
 import com.practice.goaltracker.ui.detail.DetailScreen
 import com.practice.goaltracker.ui.home.HomeScreen
+import com.practice.goaltracker.ui.insights.InsightsScreen
 import com.practice.goaltracker.ui.newgoal.NewGoalSheetContent
 import com.practice.goaltracker.ui.newgoal.NewGoalViewModel
 import kotlinx.coroutines.launch
@@ -141,7 +142,7 @@ fun AppShell() {
                     },
                 )
             }
-            composable<InsightsRoute> { EmptyScreen(stringResource(R.string.nav_insights)) }
+            composable<InsightsRoute> { InsightsScreen() }
             composable<CalendarRoute> { EmptyScreen(stringResource(R.string.nav_calendar)) }
             composable<SettingsRoute> { EmptyScreen(stringResource(R.string.nav_settings)) }
         }
