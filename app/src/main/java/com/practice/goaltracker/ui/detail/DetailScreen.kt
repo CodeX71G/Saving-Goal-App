@@ -76,9 +76,10 @@ fun DetailScreen(
     goalId: String,
     onBack: () -> Unit,
     onEdit: (Goal) -> Unit,
-    onDeleted: (goalId: String, name: String) -> Unit,
-    onAddMoney: () -> Unit,
-    onWithdraw: () -> Unit,
+    onDeleted: (goalId: String, name: String, archived: Boolean) -> Unit,
+    onAddMoney: (Goal) -> Unit,
+    onWithdraw: (Goal) -> Unit,
+    onSaveAgain: (Goal) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val app = LocalContext.current.applicationContext as GoalTrackerApp
@@ -93,10 +94,15 @@ fun DetailScreen(
         onEdit = { state.goal?.let(onEdit) },
         onDelete = {
             val goal = state.goal
-            if (goal != null) viewModel.delete { onDeleted(goal.id, goal.name) }
+            if (goal != null) viewModel.delete { onDeleted(goal.id, goal.name, false) }
         },
-        onAddMoney = onAddMoney,
-        onWithdraw = onWithdraw,
+        onAddMoney = { state.goal?.let(onAddMoney) },
+        onWithdraw = { state.goal?.let(onWithdraw) },
+        onArchive = {
+            val goal = state.goal
+            if (goal != null) viewModel.delete { onDeleted(goal.id, goal.name, true) }
+        },
+        onSaveAgain = { state.goal?.let(onSaveAgain) },
         modifier = modifier,
     )
 }
@@ -110,6 +116,8 @@ fun DetailContent(
     onAddMoney: () -> Unit,
     onWithdraw: () -> Unit,
     modifier: Modifier = Modifier,
+    onArchive: () -> Unit = {},
+    onSaveAgain: () -> Unit = {},
 ) {
     val colors = GoalTheme.colors
     val sage = colors.sage.background
@@ -149,7 +157,10 @@ fun DetailContent(
                     Spacer(Modifier.height(16.dp))
                     Hero(state)
                     val rates = state.rates
-                    if (rates != null) {
+                    if (state.isCompleted) {
+                        Spacer(Modifier.height(16.dp))
+                        DoneStatsCard(state)
+                    } else if (rates != null) {
                         Spacer(Modifier.height(16.dp))
                         RatesCard(rates)
                     }
@@ -161,7 +172,11 @@ fun DetailContent(
                     Spacer(Modifier.height(130.dp))
                 }
             }
-            BottomActions(onWithdraw = onWithdraw, onAddMoney = onAddMoney)
+            if (state.isCompleted) {
+                DoneActions(onArchive = onArchive, onSaveAgain = onSaveAgain)
+            } else {
+                BottomActions(onWithdraw = onWithdraw, onAddMoney = onAddMoney)
+            }
         }
     }
 }
@@ -287,7 +302,7 @@ private fun Hero(state: DetailUiState) {
             Spacer(Modifier.height(10.dp))
             Text(
                 text = when {
-                    state.isCompleted -> stringResource(R.string.home_reached, state.reachedLabel)
+                    state.isCompleted -> doneCaption(state)
                     state.isOverdue -> stringResource(R.string.home_overdue)
                     state.daysLeft == 0 -> stringResource(R.string.home_due_today)
                     else -> LocalContext.current.resources
@@ -304,16 +319,15 @@ private fun Hero(state: DetailUiState) {
 @Composable
 private fun StatusPill(state: DetailUiState) {
     val colors = GoalTheme.colors
+    if (state.isCompleted) {
+        GoalReachedPill()
+        return
+    }
     val ink = colors.tint(state.tint).ink
     val iconColor: Color
     val icon: Int
     val label: Int
     when {
-        state.isCompleted -> {
-            icon = R.drawable.ic_check_circle
-            iconColor = colors.ahead
-            label = R.string.home_done
-        }
         state.status == GoalStatus.Behind -> {
             icon = R.drawable.ic_status_behind
             iconColor = colors.behind
@@ -346,6 +360,75 @@ private fun StatusPill(state: DetailUiState) {
             color = MaterialTheme.colorScheme.onBackground,
             maxLines = 1,
         )
+    }
+}
+
+/** Lime "Goal reached" pill of the Done view. */
+@Composable
+private fun GoalReachedPill() {
+    val colors = GoalTheme.colors
+    Row(
+        Modifier
+            .height(28.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(colors.lime)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_check_circle),
+            contentDescription = null,
+            tint = colors.onLime,
+            modifier = Modifier.size(16.dp),
+        )
+        Text(
+            text = stringResource(R.string.done_goal_reached),
+            style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
+            color = colors.onLime,
+            maxLines = 1,
+        )
+    }
+}
+
+/** "Nov 20 · 10 days early", "Nov 20 · on time" or "Nov 20 · 2 days late". */
+@Composable
+private fun doneCaption(state: DetailUiState): String {
+    val resources = LocalContext.current.resources
+    return when {
+        state.daysEarly > 0 -> resources.getQuantityString(
+            R.plurals.done_days_early, state.daysEarly, state.reachedLabel, state.daysEarly,
+        )
+        state.daysEarly < 0 -> resources.getQuantityString(
+            R.plurals.done_days_late, -state.daysEarly, state.reachedLabel, -state.daysEarly,
+        )
+        else -> stringResource(R.string.done_on_time, state.reachedLabel)
+    }
+}
+
+/** Days taken, deposits made and the start date, in the place of the rates card. */
+@Composable
+private fun DoneStatsCard(state: DetailUiState) {
+    val colors = GoalTheme.colors
+    val resources = LocalContext.current.resources
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min)
+            .clip(RoundedCornerShape(26.dp))
+            .background(colors.card),
+    ) {
+        RateCell(
+            state.daysTaken.toString(),
+            resources.getQuantityString(R.plurals.done_stat_days, state.daysTaken),
+        )
+        RateDivider()
+        RateCell(
+            state.depositCount.toString(),
+            resources.getQuantityString(R.plurals.done_stat_deposits, state.depositCount),
+        )
+        RateDivider()
+        RateCell(state.startedLabel, stringResource(R.string.done_stat_started))
     }
 }
 
@@ -535,6 +618,43 @@ private fun BoxScope.BottomActions(onWithdraw: () -> Unit, onAddMoney: () -> Uni
     }
 }
 
+/** Archive and Save again, floating at the bottom of the Done view. */
+@Composable
+private fun BoxScope.DoneActions(onArchive: () -> Unit, onSaveAgain: () -> Unit) {
+    val background = MaterialTheme.colorScheme.background
+    Box(
+        Modifier
+            .align(Alignment.BottomCenter)
+            .fillMaxWidth()
+            .background(
+                Brush.verticalGradient(
+                    0f to background.copy(alpha = 0f),
+                    0.45f to background,
+                    1f to background,
+                ),
+            )
+            .navigationBarsPadding()
+            .padding(start = 16.dp, end = 16.dp, top = 40.dp, bottom = 24.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            ActionButton(
+                label = stringResource(R.string.done_archive),
+                icon = R.drawable.ic_archive,
+                container = GoalTheme.colors.card,
+                content = MaterialTheme.colorScheme.onBackground,
+                onClick = onArchive,
+            )
+            ActionButton(
+                label = stringResource(R.string.done_save_again),
+                icon = R.drawable.ic_replay,
+                container = MaterialTheme.colorScheme.primary,
+                content = MaterialTheme.colorScheme.onPrimary,
+                onClick = onSaveAgain,
+            )
+        }
+    }
+}
+
 @Composable
 private fun RowScope.ActionButton(
     label: String,
@@ -605,6 +725,29 @@ private fun DetailLightPreview() {
 @Composable
 private fun DetailDarkPreview() {
     GoalTrackerTheme(darkTheme = true) { DetailContent(PreviewState, {}, {}, {}, {}, {}) }
+}
+
+@Preview(name = "Done light", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun DetailDoneLightPreview() {
+    GoalTrackerTheme(darkTheme = false) {
+        DetailContent(
+            PreviewState.copy(
+                isCompleted = true,
+                tint = JarTintKey.Sky,
+                fill = 1f,
+                rates = null,
+                reachedLabel = "Nov 20",
+                daysEarly = 10,
+                daysTaken = 80,
+                depositCount = 9,
+                startedLabel = "Sep 1",
+                savedText = "$900",
+                targetText = "$900",
+            ),
+            {}, {}, {}, {}, {},
+        )
+    }
 }
 
 @Preview(name = "No history light", showBackground = true, widthDp = 390, heightDp = 844)

@@ -23,6 +23,7 @@ import java.math.RoundingMode
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -60,6 +61,12 @@ data class DetailUiState(
     val savedText: String = "",
     val targetText: String = "",
     val rates: DetailRates? = null,
+    /** Done view: days from start to reaching the target, deposits made, start date text. */
+    val daysTaken: Int = 0,
+    val depositCount: Int = 0,
+    val startedLabel: String = "",
+    /** Done view: days before the end date the target was reached; 0 on time, negative when late. */
+    val daysEarly: Int = 0,
     val entries: List<DetailEntryUi> = emptyList(),
 )
 
@@ -103,6 +110,7 @@ private fun buildState(
     today: LocalDate,
 ): DetailUiState {
     val progress = GoalProgress.of(goal, today)
+    val completedOn = goal.completedAt?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate() }
     return DetailUiState(
         isLoading = false,
         goal = goal,
@@ -117,6 +125,10 @@ private fun buildState(
         savedText = money(goal.savedMinor, currencyCode),
         targetText = money(goal.targetMinor, currencyCode),
         rates = ratesOf(goal, progress, currencyCode),
+        daysTaken = completedOn?.let { ChronoUnit.DAYS.between(goal.startDate, it).toInt().coerceAtLeast(0) } ?: 0,
+        depositCount = entries.count { it.amountMinor > 0L },
+        startedLabel = goal.startDate.format(DateTimeFormatter.ofPattern(shortPattern(goal.startDate, today), Locale.getDefault())),
+        daysEarly = completedOn?.let { ChronoUnit.DAYS.between(it, goal.endDate).toInt() } ?: 0,
         entries = entries.map { it.toUi(currencyCode, today) },
     )
 }
@@ -139,7 +151,7 @@ private fun ratesOf(goal: Goal, progress: GoalProgress, currencyCode: String): D
 private fun Entry.toUi(currencyCode: String, today: LocalDate): DetailEntryUi {
     val deposit = amountMinor >= 0L
     val sign = if (deposit) "+" else "−"
-    val pattern = if (date.year == today.year) "MMM d" else "MMM d, yyyy"
+    val pattern = shortPattern(date, today)
     return DetailEntryUi(
         id = id,
         note = note?.trim()?.takeIf { it.isNotEmpty() },
@@ -148,6 +160,9 @@ private fun Entry.toUi(currencyCode: String, today: LocalDate): DetailEntryUi {
         amountText = sign + money(Math.abs(amountMinor), currencyCode),
     )
 }
+
+private fun shortPattern(date: LocalDate, today: LocalDate): String =
+    if (date.year == today.year) "MMM d" else "MMM d, yyyy"
 
 private fun reachedDate(epochMillis: Long): String =
     Instant.ofEpochMilli(epochMillis)

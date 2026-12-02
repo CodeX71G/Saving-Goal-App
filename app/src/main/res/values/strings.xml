@@ -75,4 +75,37 @@
     </plurals>
     <string name="newgoal_edit_title">Edit goal</string>
     <string name="newgoal_save">Save changes</string>
+    <!-- Add money -->
+    <string name="addmoney_add">Add</string>
+    <string name="addmoney_today">Today</string>
+    <string name="addmoney_note">Note</string>
+    <string name="addmoney_daily_share">Daily share %1$s</string>
+    <string name="addmoney_to_go">%1$s to go</string>
+    <string name="addmoney_reaches_target">Reaches target</string>
+    <string name="addmoney_cta_add">Add %1$s</string>
+    <string name="addmoney_cta_withdraw">Withdraw %1$s</string>
+    <string name="addmoney_delete">Delete</string>
+    <!-- Goal reached (Done) -->
+    <string name="done_goal_reached">Goal reached</string>
+    <string name="done_on_time">%1$s · on time</string>
+    <plurals name="done_days_early">
+        <item quantity="one">%1$s · %2$d day early</item>
+        <item quantity="other">%1$s · %2$d days early</item>
+    </plurals>
+    <plurals name="done_days_late">
+        <item quantity="one">%1$s · %2$d day late</item>
+        <item quantity="other">%1$s · %2$d days late</item>
+    </plurals>
+    <plurals name="done_stat_days">
+        <item quantity="one">day</item>
+        <item quantity="other">days</item>
+    </plurals>
+    <plurals name="done_stat_deposits">
+        <item quantity="one">deposit</item>
+        <item quantity="other">deposits</item>
+    </plurals>
+    <string name="done_stat_started">started</string>
+    <string name="done_archive">Archive</string>
+    <string name="done_save_again">Save again</string>
+    <string name="detail_archived">Archived %1$s</string>
 </resources>

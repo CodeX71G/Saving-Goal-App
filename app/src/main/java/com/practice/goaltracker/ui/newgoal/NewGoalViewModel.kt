@@ -180,6 +180,24 @@ class NewGoalViewModel(
         }
     }
 
+    /** Fills a new goal with another goal's name, target, length and tint, starting today. Used by Save again. */
+    fun startCopy(goal: Goal) {
+        viewModelScope.launch {
+            val currencyCode = settings.settings.first().currencyCode
+            val digits = MoneyFormat.fractionDigits(currencyCode)
+            val span = ChronoUnit.DAYS.between(goal.startDate, goal.endDate).coerceAtLeast(1L)
+            val today = LocalDate.now()
+            form.value = Form(
+                name = goal.name,
+                target = BigDecimal.valueOf(goal.targetMinor, digits).stripTrailingZeros().toPlainString(),
+                start = today,
+                mode = EndMode.ByDate,
+                byDateEnd = today.plusDays(span),
+                tint = runCatching { JarTintKey.valueOf(goal.jarTint) }.getOrDefault(JarTintKey.Sage),
+            )
+        }
+    }
+
     fun setName(text: String) {
         form.update { it.copy(name = text.replace('\n', ' ').take(MAX_NAME_LENGTH)) }
     }

@@ -39,6 +39,9 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.practice.goaltracker.GoalTrackerApp
 import com.practice.goaltracker.R
+import com.practice.goaltracker.ui.addmoney.AddMoneySheetContent
+import com.practice.goaltracker.ui.addmoney.AddMoneyViewModel
+import com.practice.goaltracker.ui.addmoney.MoneyMode
 import com.practice.goaltracker.ui.components.GoalBottomBar
 import com.practice.goaltracker.ui.components.NavTab
 import com.practice.goaltracker.ui.components.UndoSnackbarHost
@@ -67,6 +70,8 @@ fun AppShell() {
     val scope = rememberCoroutineScope()
     val app = LocalContext.current.applicationContext as GoalTrackerApp
     val newGoalViewModel: NewGoalViewModel = viewModel(factory = NewGoalViewModel.factory(app.container))
+    var showAddMoney by rememberSaveable { mutableStateOf(false) }
+    val addMoneyViewModel: AddMoneyViewModel = viewModel(factory = AddMoneyViewModel.factory(app.container))
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -103,12 +108,15 @@ fun AppShell() {
                         newGoalViewModel.startEdit(goal)
                         showNewGoal = true
                     },
-                    onDeleted = { id, name ->
+                    onDeleted = { id, name, archived ->
                         navController.popBackStack()
                         scope.launch {
                             snackbarHostState.currentSnackbarData?.dismiss()
                             val result = snackbarHostState.showSnackbar(
-                                message = app.getString(R.string.detail_deleted, name),
+                                message = app.getString(
+                                    if (archived) R.string.detail_archived else R.string.detail_deleted,
+                                    name,
+                                ),
                                 actionLabel = app.getString(R.string.detail_undo),
                                 duration = SnackbarDuration.Long,
                             )
@@ -117,13 +125,52 @@ fun AppShell() {
                             }
                         }
                     },
-                    onAddMoney = { /* step 11: Add money */ },
-                    onWithdraw = { /* step 11: Add money, withdraw mode */ },
+                    onAddMoney = { goal ->
+                        addMoneyViewModel.open(goal, MoneyMode.Add)
+                        showAddMoney = true
+                    },
+                    onWithdraw = { goal ->
+                        addMoneyViewModel.open(goal, MoneyMode.Withdraw)
+                        showAddMoney = true
+                    },
+                    onSaveAgain = { goal ->
+                        newGoalViewModel.startCopy(goal)
+                        showNewGoal = true
+                    },
                 )
             }
             composable<InsightsRoute> { EmptyScreen(stringResource(R.string.nav_insights)) }
             composable<CalendarRoute> { EmptyScreen(stringResource(R.string.nav_calendar)) }
             composable<SettingsRoute> { EmptyScreen(stringResource(R.string.nav_settings)) }
+        }
+    }
+
+    val addMoneyState by addMoneyViewModel.uiState.collectAsStateWithLifecycle()
+    if (showAddMoney && addMoneyState.hasGoal) {
+        val addMoneySheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { showAddMoney = false },
+            sheetState = addMoneySheetState,
+            shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+            containerColor = MaterialTheme.colorScheme.background,
+        ) {
+            AddMoneySheetContent(
+                state = addMoneyState,
+                onModeChange = addMoneyViewModel::setMode,
+                onDigit = addMoneyViewModel::onDigit,
+                onDecimal = addMoneyViewModel::onDecimal,
+                onBackspace = addMoneyViewModel::onBackspace,
+                onDateChange = addMoneyViewModel::setDate,
+                onDailyShare = addMoneyViewModel::useDailyShare,
+                onNoteChange = addMoneyViewModel::setNote,
+                onNoteOpenChange = addMoneyViewModel::setNoteOpen,
+                onSave = {
+                    // The goal flips to its Done view by itself when this entry reaches the target.
+                    addMoneyViewModel.save {
+                        scope.launch { addMoneySheetState.hide() }.invokeOnCompletion { showAddMoney = false }
+                    }
+                },
+            )
         }
     }
 
