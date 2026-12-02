@@ -92,8 +92,8 @@ private val DarkColorScheme = darkColorScheme(
  * The app theme. Dynamic color (wallpaper colors) is off on purpose:
  * the app always uses its own green and paper palette.
  *
- * [darkTheme] follows the phone for now. Step 16 (Settings) will pass the
- * user's choice of System, Light or Dark in here.
+ * [darkTheme] is resolved in MainActivity from the user's choice in Settings
+ * (System, Light or Dark).
  */
 @Composable
 fun GoalTrackerTheme(

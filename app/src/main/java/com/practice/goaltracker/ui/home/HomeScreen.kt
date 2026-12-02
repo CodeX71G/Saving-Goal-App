@@ -46,6 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.practice.goaltracker.GoalTrackerApp
 import com.practice.goaltracker.R
+import com.practice.goaltracker.data.settings.ThemeMode
 import com.practice.goaltracker.ui.components.GoalRow
 import com.practice.goaltracker.ui.components.GoalRowDivider
 import com.practice.goaltracker.ui.components.Jar
@@ -63,11 +64,13 @@ fun HomeScreen(
     val app = LocalContext.current.applicationContext as GoalTrackerApp
     val viewModel: HomeViewModel = viewModel(factory = HomeViewModel.factory(app.container))
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val isDark = GoalTheme.colors.isDark
     HomeContent(
         state = state,
         onTabSelect = viewModel::selectTab,
         onGoalClick = onGoalClick,
-        onDarkModeClick = { /* step 16: theme choice */ },
+        // Same setting as in Settings: flips between Light and Dark.
+        onDarkModeClick = { viewModel.setThemeMode(if (isDark) ThemeMode.Light else ThemeMode.Dark) },
         onRemindersClick = { /* step 17: reminders */ },
         modifier = modifier,
     )

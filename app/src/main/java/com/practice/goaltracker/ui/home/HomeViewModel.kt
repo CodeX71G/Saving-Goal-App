@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.practice.goaltracker.AppContainer
 import com.practice.goaltracker.data.repository.GoalRepository
 import com.practice.goaltracker.data.settings.SettingsRepository
+import com.practice.goaltracker.data.settings.ThemeMode
 import com.practice.goaltracker.domain.Goal
 import com.practice.goaltracker.domain.GoalProgress
 import com.practice.goaltracker.domain.MoneyFormat
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.text.NumberFormat
 import java.time.Instant
@@ -39,7 +41,7 @@ data class HomeUiState(
 
 class HomeViewModel(
     private val goals: GoalRepository,
-    settings: SettingsRepository,
+    private val settings: SettingsRepository,
 ) : ViewModel() {
 
     private val selectedTab = MutableStateFlow(HomeTab.Active)
@@ -63,6 +65,10 @@ class HomeViewModel(
 
     fun selectTab(tab: HomeTab) {
         selectedTab.value = tab
+    }
+
+    fun setThemeMode(mode: ThemeMode) {
+        viewModelScope.launch { settings.setThemeMode(mode) }
     }
 
     companion object {

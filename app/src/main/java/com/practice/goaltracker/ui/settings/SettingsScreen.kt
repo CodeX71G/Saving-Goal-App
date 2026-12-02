@@ -1,0 +1,440 @@
+package com.practice.goaltracker.ui.settings
+
+import android.content.res.Configuration
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.practice.goaltracker.GoalTrackerApp
+import com.practice.goaltracker.R
+import com.practice.goaltracker.data.settings.ThemeMode
+import com.practice.goaltracker.ui.theme.GoalTheme
+import com.practice.goaltracker.ui.theme.GoalTrackerTheme
+import com.practice.goaltracker.ui.theme.JarTint
+import kotlinx.coroutines.launch
+
+/** The Settings tab: theme, currency, about. Every choice is saved the moment it is tapped. */
+@Composable
+fun SettingsScreen(modifier: Modifier = Modifier) {
+    val app = LocalContext.current.applicationContext as GoalTrackerApp
+    val viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.factory(app.container))
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val version = remember {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
+            .getOrNull()
+            .orEmpty()
+    }
+    SettingsContent(
+        state = state,
+        version = version,
+        onThemeChange = viewModel::setThemeMode,
+        onCurrencyChange = viewModel::setCurrency,
+        modifier = modifier,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsContent(
+    state: SettingsUiState,
+    version: String,
+    onThemeChange: (ThemeMode) -> Unit,
+    onCurrencyChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = GoalTheme.colors
+    val sage = colors.sage.background
+    val sand = colors.sand.background
+    var showCurrencies by rememberSaveable { mutableStateOf(false) }
+
+    Column(
+        modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .drawBehind {
+                // Same two soft washes as Home.
+                drawRect(
+                    Brush.radialGradient(
+                        listOf(sage.copy(alpha = 0.75f), Color.Transparent),
+                        center = Offset(size.width * 0.1f, 0f),
+                        radius = size.width * 0.8f,
+                    ),
+                )
+                drawRect(
+                    Brush.radialGradient(
+                        listOf(sand.copy(alpha = 0.6f), Color.Transparent),
+                        center = Offset(size.width * 0.95f, size.width * 0.25f),
+                        radius = size.width * 0.6f,
+                    ),
+                )
+            }
+            .statusBarsPadding(),
+    ) {
+        Text(
+            text = stringResource(R.string.settings_title),
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.padding(start = 20.dp, end = 16.dp, top = 24.dp, bottom = 6.dp),
+        )
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+        ) {
+            SectionLabel(R.string.settings_theme)
+            SettingsCard {
+                ThemePicker(selected = state.themeMode, onSelect = onThemeChange)
+            }
+
+            SectionLabel(R.string.settings_money)
+            SettingsCard {
+                SettingsRow(
+                    icon = R.drawable.ic_payments,
+                    tint = colors.sand,
+                    title = stringResource(R.string.settings_currency),
+                    value = state.currency.label,
+                    showChevron = true,
+                    onClick = { showCurrencies = true },
+                )
+            }
+
+            SectionLabel(R.string.settings_about)
+            SettingsCard {
+                SettingsRow(
+                    icon = R.drawable.ic_nav_goals,
+                    tint = colors.sage,
+                    title = stringResource(R.string.settings_app),
+                    value = stringResource(R.string.app_name),
+                )
+                RowDivider()
+                SettingsRow(
+                    icon = R.drawable.ic_info,
+                    tint = colors.sky,
+                    title = stringResource(R.string.settings_version),
+                    value = version,
+                )
+            }
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+
+    if (showCurrencies) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val scope = rememberCoroutineScope()
+        ModalBottomSheet(
+            onDismissRequest = { showCurrencies = false },
+            sheetState = sheetState,
+            shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+            containerColor = MaterialTheme.colorScheme.background,
+        ) {
+            CurrencyList(
+                selectedCode = state.currency.code,
+                onPick = { code ->
+                    onCurrencyChange(code)
+                    scope.launch { sheetState.hide() }.invokeOnCompletion { showCurrencies = false }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun SectionLabel(text: Int) {
+    Text(
+        text = stringResource(text),
+        style = MaterialTheme.typography.labelLarge,
+        color = GoalTheme.colors.mute,
+        modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 18.dp, bottom = 8.dp),
+    )
+}
+
+@Composable
+private fun SettingsCard(content: @Composable () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(26.dp))
+            .background(GoalTheme.colors.card),
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun RowDivider() {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 66.dp)
+            .height(1.dp)
+            .background(GoalTheme.colors.line),
+    )
+}
+
+@Composable
+private fun SettingsRow(
+    icon: Int,
+    tint: JarTint,
+    title: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    showChevron: Boolean = false,
+    onClick: (() -> Unit)? = null,
+) {
+    val clickable = if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier
+    Row(
+        modifier
+            .fillMaxWidth()
+            .then(clickable)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(
+            Modifier
+                .size(38.dp)
+                .background(tint.background, RoundedCornerShape(13.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = null,
+                tint = tint.ink,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = GoalTheme.colors.mute,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (showChevron) {
+            Icon(
+                painter = painterResource(R.drawable.ic_chevron_right),
+                contentDescription = null,
+                tint = GoalTheme.colors.mute,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+// Fixed colors for the little page drawings: they show each theme, whatever the app theme is now.
+private val MiniLightPage = Color(0xFFF2EFE8)
+private val MiniLightInk = Color(0xFF16201B)
+private val MiniDarkPage = Color(0xFF16201B)
+private val MiniDarkInk = Color(0xFFE9ECE6)
+
+@Composable
+private fun ThemePicker(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        ThemeOption(ThemeMode.System, R.string.settings_theme_system, selected, onSelect, Modifier.weight(1f))
+        ThemeOption(ThemeMode.Light, R.string.settings_theme_light, selected, onSelect, Modifier.weight(1f))
+        ThemeOption(ThemeMode.Dark, R.string.settings_theme_dark, selected, onSelect, Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun ThemeOption(
+    mode: ThemeMode,
+    label: Int,
+    selected: ThemeMode,
+    onSelect: (ThemeMode) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val isSelected = mode == selected
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        modifier
+            .clip(RoundedCornerShape(20.dp))
+            .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(mode) }),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(84.dp)
+                .clip(shape)
+                .border(
+                    width = 2.dp,
+                    color = if (isSelected) MaterialTheme.colorScheme.primary else GoalTheme.colors.line,
+                    shape = shape,
+                ),
+        ) {
+            when (mode) {
+                ThemeMode.System -> {
+                    MiniPage(MiniLightPage, MiniLightInk, 0.5f, Modifier.weight(1f))
+                    MiniPage(MiniDarkPage, MiniDarkInk, 0.3f, Modifier.weight(1f))
+                }
+                ThemeMode.Light -> MiniPage(MiniLightPage, MiniLightInk, 0.5f, Modifier.weight(1f))
+                ThemeMode.Dark -> MiniPage(MiniDarkPage, MiniDarkInk, 0.5f, Modifier.weight(1f))
+            }
+        }
+        Text(
+            text = stringResource(label),
+            fontSize = 13.sp,
+            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+            color = if (isSelected) MaterialTheme.colorScheme.onBackground else GoalTheme.colors.mute,
+        )
+    }
+}
+
+/** A tiny page drawing: a title bar and two blocks. */
+@Composable
+private fun MiniPage(page: Color, ink: Color, blockAlpha: Float, modifier: Modifier = Modifier) {
+    Column(
+        modifier
+            .fillMaxHeight()
+            .background(page)
+            .padding(horizontal = 6.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth(0.7f)
+                .height(8.dp)
+                .background(ink, RoundedCornerShape(4.dp)),
+        )
+        repeat(2) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(18.dp)
+                    .background(ink.copy(alpha = blockAlpha), RoundedCornerShape(6.dp)),
+            )
+        }
+    }
+}
+
+@Composable
+private fun CurrencyList(selectedCode: String, onPick: (String) -> Unit) {
+    val options = remember { allCurrencyOptions() }
+    Text(
+        text = stringResource(R.string.settings_currency),
+        style = MaterialTheme.typography.headlineSmall,
+        color = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
+    )
+    LazyColumn(Modifier.navigationBarsPadding()) {
+        items(options, key = { it.code }) { option ->
+            val isSelected = option.code == selectedCode
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onPick(option.code) })
+                    .padding(horizontal = 24.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    text = option.name,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = option.label,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = GoalTheme.colors.mute,
+                    maxLines = 1,
+                )
+                Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+                    if (isSelected) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_check_circle),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private val PreviewState = SettingsUiState(
+    themeMode = ThemeMode.System,
+    currency = CurrencyOption("USD", "US Dollar", "$"),
+)
+
+@Preview(name = "Light", showBackground = true, widthDp = 390, heightDp = 780)
+@Composable
+private fun SettingsLightPreview() {
+    GoalTrackerTheme(darkTheme = false) { SettingsContent(PreviewState, "1.0", {}, {}) }
+}
+
+@Preview(name = "Dark", showBackground = true, widthDp = 390, heightDp = 780, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun SettingsDarkPreview() {
+    GoalTrackerTheme(darkTheme = true) { SettingsContent(PreviewState.copy(themeMode = ThemeMode.Dark), "1.0", {}, {}) }
+}

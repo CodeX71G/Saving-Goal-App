@@ -1,0 +1,66 @@
+package com.practice.goaltracker.ui.settings
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.practice.goaltracker.AppContainer
+import com.practice.goaltracker.data.settings.SettingsRepository
+import com.practice.goaltracker.data.settings.ThemeMode
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.util.Currency
+import java.util.Locale
+
+/** One row of the currency list. */
+data class CurrencyOption(val code: String, val name: String, val symbol: String) {
+    /** "USD $", or just "EUR" when the symbol is the code itself. */
+    val label: String get() = if (symbol == code) code else "$code $symbol"
+}
+
+data class SettingsUiState(
+    val themeMode: ThemeMode = ThemeMode.System,
+    val currency: CurrencyOption = currencyOption("USD"),
+)
+
+class SettingsViewModel(
+    private val settings: SettingsRepository,
+) : ViewModel() {
+
+    val uiState: StateFlow<SettingsUiState> = settings.settings
+        .map { SettingsUiState(it.themeMode, currencyOption(it.currencyCode)) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
+
+    fun setThemeMode(mode: ThemeMode) {
+        viewModelScope.launch { settings.setThemeMode(mode) }
+    }
+
+    fun setCurrency(code: String) {
+        viewModelScope.launch { settings.setCurrencyCode(code) }
+    }
+
+    companion object {
+        fun factory(container: AppContainer) = viewModelFactory {
+            initializer { SettingsViewModel(container.settingsRepository) }
+        }
+    }
+}
+
+internal fun currencyOption(code: String): CurrencyOption {
+    val currency = runCatching { Currency.getInstance(code) }.getOrNull()
+    return CurrencyOption(
+        code = code,
+        name = currency?.getDisplayName(Locale.getDefault()) ?: code,
+        symbol = currency?.getSymbol(Locale.getDefault()) ?: code,
+    )
+}
+
+/** Every real currency the phone knows, sorted by name. Pseudo-currencies (gold, test codes) are left out. */
+internal fun allCurrencyOptions(): List<CurrencyOption> =
+    Currency.getAvailableCurrencies()
+        .filter { it.defaultFractionDigits >= 0 }
+        .map { currencyOption(it.currencyCode) }
+        .sortedBy { it.name.lowercase(Locale.getDefault()) }

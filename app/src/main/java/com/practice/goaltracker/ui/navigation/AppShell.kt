@@ -2,10 +2,7 @@ package com.practice.goaltracker.ui.navigation
 
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -14,7 +11,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -25,7 +21,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -51,6 +46,7 @@ import com.practice.goaltracker.ui.home.HomeScreen
 import com.practice.goaltracker.ui.insights.InsightsScreen
 import com.practice.goaltracker.ui.newgoal.NewGoalSheetContent
 import com.practice.goaltracker.ui.newgoal.NewGoalViewModel
+import com.practice.goaltracker.ui.settings.SettingsScreen
 import kotlinx.coroutines.launch
 
 /** The whole app frame: tab content above, bottom bar below, New goal sheet on top. */
@@ -147,7 +143,7 @@ fun AppShell() {
             composable<CalendarRoute> {
                 CalendarScreen(onGoalClick = { id -> navController.navigate(GoalDetailRoute(id)) })
             }
-            composable<SettingsRoute> { EmptyScreen(stringResource(R.string.nav_settings)) }
+            composable<SettingsRoute> { SettingsScreen() }
         }
     }
 
@@ -219,18 +215,5 @@ private fun NavHostController.navigateToTab(tab: NavTab) {
         popUpTo(graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true
         restoreState = true
-    }
-}
-
-/** Placeholder for a tab that a later step fills in. */
-@Composable
-private fun EmptyScreen(title: String) {
-    Box(Modifier.fillMaxSize().statusBarsPadding()) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
-        )
     }
 }
