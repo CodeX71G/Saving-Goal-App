@@ -75,8 +75,6 @@ internal fun JarSheet(fill: Float, expected: Float?) {
     }
 }
 
-private fun Modifier: Modifier = this.width(320.dp)
-
 @Composable
 private fun LargeSheet(fill: Float, expected: Float?) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
