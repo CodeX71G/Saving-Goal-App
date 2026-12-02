@@ -48,6 +48,7 @@ fun ThemeShowcase(
     dark: Boolean,
     onDarkChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    header: @Composable () -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
     val goal = GoalTheme.colors
@@ -76,6 +77,8 @@ fun ThemeShowcase(
             Spacer(Modifier.width(12.dp))
             Switch(checked = dark, onCheckedChange = onDarkChange)
         }
+
+        header()
 
         Section(stringResource(R.string.theme_colors)) {
             SwatchGrid(

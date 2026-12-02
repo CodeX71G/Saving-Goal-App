@@ -29,4 +29,18 @@
     <string name="theme_type">Type</string>
     <string name="theme_sample_name">Wedding fund</string>
     <string name="theme_sample_amount">$7,800</string>
+
+    <!-- Data check panel (developer only, removed in step 6) -->
+    <string name="debug_data">Data</string>
+    <string name="debug_counts">%1$d active · %2$d completed · %3$s</string>
+    <string name="debug_saved_of">%1$s of %2$s</string>
+    <string name="debug_add_sample">Add sample goal</string>
+    <string-array name="debug_sample_names">
+        <item>Wedding fund</item>
+        <item>New laptop</item>
+        <item>Trip to Japan</item>
+        <item>Emergency fund</item>
+        <item>Car down payment</item>
+        <item>Camera</item>
+    </string-array>
 </resources>
