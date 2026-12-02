@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.practice.goaltracker.AppContainer
 import com.practice.goaltracker.data.repository.GoalRepository
 import com.practice.goaltracker.data.settings.SettingsRepository
+import com.practice.goaltracker.domain.Goal
 import com.practice.goaltracker.domain.GoalDraft
 import com.practice.goaltracker.domain.MoneyFormat
 import com.practice.goaltracker.ui.theme.JarTintKey
@@ -49,6 +50,8 @@ data class NewGoalUiState(
     val targetError: Boolean = false,
     val endError: Boolean = false,
     val isSaving: Boolean = false,
+    /** True when the sheet changes an existing goal instead of creating one. */
+    val isEditing: Boolean = false,
 )
 
 private const val DEFAULT_SPAN_DAYS = 30L
@@ -67,6 +70,8 @@ private data class Form(
     val tint: JarTintKey = JarTintKey.Sage,
     val showErrors: Boolean = false,
     val saving: Boolean = false,
+    /** Id of the goal being edited, or null when creating a new one. */
+    val editingId: String? = null,
 )
 
 private fun Form.endDate(): LocalDate? = when (mode) {
@@ -119,6 +124,7 @@ private fun Form.toUiState(currencyCode: String): NewGoalUiState {
         targetError = showErrors && minor == null,
         endError = showErrors && end == null,
         isSaving = saving,
+        isEditing = editingId != null,
     )
 }
 
@@ -155,6 +161,23 @@ class NewGoalViewModel(
     /** Empty form with today's date. Called each time the sheet opens. */
     fun reset() {
         form.value = Form()
+    }
+
+    /** Fills the form with an existing goal. Called when Edit is chosen on the Goal detail screen. */
+    fun startEdit(goal: Goal) {
+        viewModelScope.launch {
+            val currencyCode = settings.settings.first().currencyCode
+            val digits = MoneyFormat.fractionDigits(currencyCode)
+            form.value = Form(
+                name = goal.name,
+                target = BigDecimal.valueOf(goal.targetMinor, digits).stripTrailingZeros().toPlainString(),
+                start = goal.startDate,
+                mode = EndMode.ByDate,
+                byDateEnd = goal.endDate,
+                tint = runCatching { JarTintKey.valueOf(goal.jarTint) }.getOrDefault(JarTintKey.Sage),
+                editingId = goal.id,
+            )
+        }
     }
 
     fun setName(text: String) {
@@ -202,7 +225,10 @@ class NewGoalViewModel(
                 return@launch
             }
             form.update { it.copy(saving = true) }
-            val saved = runCatching { goals.createGoal(draft) }.isSuccess
+            val editingId = form.value.editingId
+            val saved = runCatching {
+                if (editingId == null) goals.createGoal(draft) else goals.updateGoal(editingId, draft)
+            }.isSuccess
             form.update { it.copy(saving = false) }
             if (saved) onSaved()
         }

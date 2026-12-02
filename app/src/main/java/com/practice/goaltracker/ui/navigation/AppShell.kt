@@ -11,9 +11,13 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,10 +36,13 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.practice.goaltracker.GoalTrackerApp
 import com.practice.goaltracker.R
 import com.practice.goaltracker.ui.components.GoalBottomBar
 import com.practice.goaltracker.ui.components.NavTab
+import com.practice.goaltracker.ui.components.UndoSnackbarHost
+import com.practice.goaltracker.ui.detail.DetailScreen
 import com.practice.goaltracker.ui.home.HomeScreen
 import com.practice.goaltracker.ui.newgoal.NewGoalSheetContent
 import com.practice.goaltracker.ui.newgoal.NewGoalViewModel
@@ -54,21 +61,27 @@ fun AppShell() {
         destination?.hasRoute(SettingsRoute::class) == true -> NavTab.Settings
         else -> NavTab.Goals
     }
+    val onDetail = destination?.hasRoute(GoalDetailRoute::class) == true
     var showNewGoal by rememberSaveable { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     val app = LocalContext.current.applicationContext as GoalTrackerApp
     val newGoalViewModel: NewGoalViewModel = viewModel(factory = NewGoalViewModel.factory(app.container))
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { UndoSnackbarHost(snackbarHostState) },
         bottomBar = {
-            GoalBottomBar(
-                selected = selected,
-                onTabClick = { navController.navigateToTab(it) },
-                onAddClick = {
-                    newGoalViewModel.reset()
-                    showNewGoal = true
-                },
-            )
+            if (!onDetail) {
+                GoalBottomBar(
+                    selected = selected,
+                    onTabClick = { navController.navigateToTab(it) },
+                    onAddClick = {
+                        newGoalViewModel.reset()
+                        showNewGoal = true
+                    },
+                )
+            }
         },
     ) { padding ->
         NavHost(
@@ -78,7 +91,36 @@ fun AppShell() {
             enterTransition = { EnterTransition.None },
             exitTransition = { ExitTransition.None },
         ) {
-            composable<GoalsRoute> { HomeScreen(onGoalClick = { /* step 10: Goal detail */ }) }
+            composable<GoalsRoute> {
+                HomeScreen(onGoalClick = { id -> navController.navigate(GoalDetailRoute(id)) })
+            }
+            composable<GoalDetailRoute> { entry ->
+                val route = entry.toRoute<GoalDetailRoute>()
+                DetailScreen(
+                    goalId = route.goalId,
+                    onBack = { navController.popBackStack() },
+                    onEdit = { goal ->
+                        newGoalViewModel.startEdit(goal)
+                        showNewGoal = true
+                    },
+                    onDeleted = { id, name ->
+                        navController.popBackStack()
+                        scope.launch {
+                            snackbarHostState.currentSnackbarData?.dismiss()
+                            val result = snackbarHostState.showSnackbar(
+                                message = app.getString(R.string.detail_deleted, name),
+                                actionLabel = app.getString(R.string.detail_undo),
+                                duration = SnackbarDuration.Long,
+                            )
+                            if (result == SnackbarResult.ActionPerformed) {
+                                app.container.goalRepository.restoreGoal(id)
+                            }
+                        }
+                    },
+                    onAddMoney = { /* step 11: Add money */ },
+                    onWithdraw = { /* step 11: Add money, withdraw mode */ },
+                )
+            }
             composable<InsightsRoute> { EmptyScreen(stringResource(R.string.nav_insights)) }
             composable<CalendarRoute> { EmptyScreen(stringResource(R.string.nav_calendar)) }
             composable<SettingsRoute> { EmptyScreen(stringResource(R.string.nav_settings)) }
@@ -87,7 +129,6 @@ fun AppShell() {
 
     if (showNewGoal) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        val scope = rememberCoroutineScope()
         val newGoalState by newGoalViewModel.uiState.collectAsStateWithLifecycle()
         ModalBottomSheet(
             onDismissRequest = { showNewGoal = false },

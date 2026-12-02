@@ -1,0 +1,616 @@
+package com.practice.goaltracker.ui.detail
+
+import android.content.res.Configuration
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.practice.goaltracker.GoalTrackerApp
+import com.practice.goaltracker.R
+import com.practice.goaltracker.domain.Goal
+import com.practice.goaltracker.domain.GoalStatus
+import com.practice.goaltracker.ui.components.Jar
+import com.practice.goaltracker.ui.components.JarDefaults
+import com.practice.goaltracker.ui.theme.GoalTheme
+import com.practice.goaltracker.ui.theme.GoalTrackerTheme
+import com.practice.goaltracker.ui.theme.JarTintKey
+import java.time.LocalDate
+
+/**
+ * The goal detail screen: big jar, saved and target, rates, history, and the two money buttons.
+ * Edit and delete live in the "more" menu. Delete only marks the goal deleted; the caller shows Undo.
+ */
+@Composable
+fun DetailScreen(
+    goalId: String,
+    onBack: () -> Unit,
+    onEdit: (Goal) -> Unit,
+    onDeleted: (goalId: String, name: String) -> Unit,
+    onAddMoney: () -> Unit,
+    onWithdraw: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val app = LocalContext.current.applicationContext as GoalTrackerApp
+    val viewModel: DetailViewModel = viewModel(
+        key = goalId,
+        factory = DetailViewModel.factory(app.container, goalId),
+    )
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    DetailContent(
+        state = state,
+        onBack = onBack,
+        onEdit = { state.goal?.let(onEdit) },
+        onDelete = {
+            val goal = state.goal
+            if (goal != null) viewModel.delete { onDeleted(goal.id, goal.name) }
+        },
+        onAddMoney = onAddMoney,
+        onWithdraw = onWithdraw,
+        modifier = modifier,
+    )
+}
+
+@Composable
+fun DetailContent(
+    state: DetailUiState,
+    onBack: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    onAddMoney: () -> Unit,
+    onWithdraw: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = GoalTheme.colors
+    val sage = colors.sage.background
+    val sand = colors.sand.background
+    Box(
+        modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .drawBehind {
+                // Same two soft colour washes as Home.
+                drawRect(
+                    Brush.radialGradient(
+                        listOf(sage.copy(alpha = 0.75f), Color.Transparent),
+                        center = Offset(size.width * 0.1f, 0f),
+                        radius = size.width * 0.8f,
+                    ),
+                )
+                drawRect(
+                    Brush.radialGradient(
+                        listOf(sand.copy(alpha = 0.6f), Color.Transparent),
+                        center = Offset(size.width * 0.95f, size.width * 0.25f),
+                        radius = size.width * 0.6f,
+                    ),
+                )
+            },
+    ) {
+        val goal = state.goal
+        if (goal != null) {
+            Column(Modifier.fillMaxSize().statusBarsPadding()) {
+                DetailHeader(goal.name, onBack, onEdit, onDelete)
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp),
+                ) {
+                    Spacer(Modifier.height(16.dp))
+                    Hero(state)
+                    val rates = state.rates
+                    if (rates != null) {
+                        Spacer(Modifier.height(16.dp))
+                        RatesCard(rates)
+                    }
+                    if (state.entries.isNotEmpty()) {
+                        HistoryHeader(state.entries.size)
+                        HistoryCard(state)
+                    }
+                    // Room for the buttons that float over the bottom of the list.
+                    Spacer(Modifier.height(130.dp))
+                }
+            }
+            BottomActions(onWithdraw = onWithdraw, onAddMoney = onAddMoney)
+        }
+    }
+}
+
+@Composable
+private fun DetailHeader(name: String, onBack: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
+    var menuOpen by remember { mutableStateOf(false) }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CircleIconButton(R.drawable.ic_arrow_back, stringResource(R.string.detail_back), onBack)
+        Text(
+            text = name,
+            style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, fontWeight = FontWeight.Medium),
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 8.dp),
+        )
+        Box {
+            CircleIconButton(R.drawable.ic_more_horiz, stringResource(R.string.detail_more)) { menuOpen = true }
+            DropdownMenu(
+                expanded = menuOpen,
+                onDismissRequest = { menuOpen = false },
+                modifier = Modifier.background(GoalTheme.colors.card),
+            ) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.detail_edit)) },
+                    onClick = {
+                        menuOpen = false
+                        onEdit()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.detail_delete)) },
+                    onClick = {
+                        menuOpen = false
+                        onDelete()
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CircleIconButton(icon: Int, description: String, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(GoalTheme.colors.card)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = description,
+            tint = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.size(22.dp),
+        )
+    }
+}
+
+/** Big jar on a shelf at the left, status, saved amount and days left at the right. */
+@Composable
+private fun Hero(state: DetailUiState) {
+    val colors = GoalTheme.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 4.dp, end = 4.dp, top = 6.dp),
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.spacedBy(22.dp),
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Jar(
+                fill = state.fill,
+                tint = state.tint,
+                width = JarDefaults.LargeWidth,
+                bodyHeight = JarDefaults.LargeBodyHeight,
+                expected = if (state.isCompleted) null else state.todayFraction,
+            )
+            Box(
+                Modifier
+                    .requiredWidth(JarDefaults.LargeWidth + 32.dp)
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(colors.line),
+            )
+        }
+        Column(
+            Modifier
+                .weight(1f)
+                .padding(bottom = 14.dp),
+        ) {
+            StatusPill(state)
+            Spacer(Modifier.height(12.dp))
+            val big = if (state.savedText.length > 8) 32.sp else 40.sp
+            Text(
+                text = state.savedText,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontSize = big,
+                    lineHeight = big * 1.1f,
+                    fontWeight = FontWeight.Medium,
+                    letterSpacing = (-0.035).em,
+                ),
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+            )
+            Text(
+                text = stringResource(R.string.home_of_target, state.targetText),
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                color = colors.mute,
+                maxLines = 1,
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = when {
+                    state.isCompleted -> stringResource(R.string.home_reached, state.reachedLabel)
+                    state.isOverdue -> stringResource(R.string.home_overdue)
+                    state.daysLeft == 0 -> stringResource(R.string.home_due_today)
+                    else -> LocalContext.current.resources
+                        .getQuantityString(R.plurals.home_days_left, state.daysLeft, state.daysLeft)
+                },
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                color = colors.mute,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun StatusPill(state: DetailUiState) {
+    val colors = GoalTheme.colors
+    val ink = colors.tint(state.tint).ink
+    val iconColor: Color
+    val icon: Int
+    val label: Int
+    when {
+        state.isCompleted -> {
+            icon = R.drawable.ic_check_circle
+            iconColor = colors.ahead
+            label = R.string.home_done
+        }
+        state.status == GoalStatus.Behind -> {
+            icon = R.drawable.ic_status_behind
+            iconColor = colors.behind
+            label = R.string.status_behind
+        }
+        state.status == GoalStatus.Ahead -> {
+            icon = R.drawable.ic_status_ahead
+            iconColor = ink
+            label = R.string.status_ahead
+        }
+        else -> {
+            icon = R.drawable.ic_check_circle
+            iconColor = ink
+            label = R.string.status_on_track
+        }
+    }
+    Row(
+        Modifier
+            .height(26.dp)
+            .clip(RoundedCornerShape(13.dp))
+            .background(colors.card)
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(painter = painterResource(icon), contentDescription = null, tint = iconColor, modifier = Modifier.size(15.dp))
+        Text(
+            text = stringResource(label),
+            style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium),
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun RatesCard(rates: DetailRates) {
+    val colors = GoalTheme.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min)
+            .clip(RoundedCornerShape(26.dp))
+            .background(colors.card),
+    ) {
+        RateCell(rates.perDay, stringResource(R.string.detail_per_day))
+        RateDivider()
+        RateCell(rates.perWeek, stringResource(R.string.detail_per_week))
+        RateDivider()
+        RateCell(rates.perMonth, stringResource(R.string.detail_per_month))
+    }
+}
+
+@Composable
+private fun RowScope.RateCell(value: String, label: String) {
+    Column(
+        Modifier
+            .weight(1f)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+    ) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
+            color = GoalTheme.colors.mute,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun RateDivider() {
+    Box(
+        Modifier
+            .width(1.dp)
+            .fillMaxHeight()
+            .background(GoalTheme.colors.line),
+    )
+}
+
+@Composable
+private fun HistoryHeader(count: Int) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 4.dp, end = 4.dp, top = 20.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = stringResource(R.string.detail_history),
+            style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, fontWeight = FontWeight.Medium),
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        Text(
+            text = LocalContext.current.resources.getQuantityString(R.plurals.detail_entries, count, count),
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+            color = GoalTheme.colors.mute,
+        )
+    }
+}
+
+@Composable
+private fun HistoryCard(state: DetailUiState) {
+    val colors = GoalTheme.colors
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(colors.card),
+    ) {
+        state.entries.forEachIndexed { index, entry ->
+            if (index > 0) {
+                Box(
+                    Modifier
+                        .padding(start = 66.dp)
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(colors.line),
+                )
+            }
+            EntryRow(entry, state.tint)
+        }
+    }
+}
+
+@Composable
+private fun EntryRow(entry: DetailEntryUi, tint: JarTintKey) {
+    val colors = GoalTheme.colors
+    val jarTint = colors.tint(tint)
+    val badgeBackground = if (entry.isDeposit) jarTint.background else colors.key
+    val badgeIcon = if (entry.isDeposit) jarTint.ink else colors.mute
+    val amountColor = if (entry.isDeposit) jarTint.ink else MaterialTheme.colorScheme.onBackground
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            Modifier
+                .size(38.dp)
+                .background(badgeBackground, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(if (entry.isDeposit) R.drawable.ic_south_west else R.drawable.ic_north_east),
+                contentDescription = null,
+                tint = badgeIcon,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = entry.note ?: stringResource(
+                    if (entry.isDeposit) R.string.detail_deposit else R.string.detail_withdrawal,
+                ),
+                style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = entry.dateLabel,
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 16.sp),
+                color = colors.mute,
+                maxLines = 1,
+            )
+        }
+        Text(
+            text = entry.amountText,
+            style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
+            color = amountColor,
+            maxLines = 1,
+        )
+    }
+}
+
+/** Withdraw and Add money, floating over a fade at the bottom. Both open in step 11. */
+@Composable
+private fun BoxScope.BottomActions(onWithdraw: () -> Unit, onAddMoney: () -> Unit) {
+    val background = MaterialTheme.colorScheme.background
+    Box(
+        Modifier
+            .align(Alignment.BottomCenter)
+            .fillMaxWidth()
+            .background(
+                Brush.verticalGradient(
+                    0f to background.copy(alpha = 0f),
+                    0.45f to background,
+                    1f to background,
+                ),
+            )
+            .navigationBarsPadding()
+            .padding(start = 16.dp, end = 16.dp, top = 40.dp, bottom = 24.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            ActionButton(
+                label = stringResource(R.string.detail_withdraw),
+                icon = R.drawable.ic_remove,
+                container = GoalTheme.colors.card,
+                content = MaterialTheme.colorScheme.onBackground,
+                onClick = onWithdraw,
+            )
+            ActionButton(
+                label = stringResource(R.string.detail_add_money),
+                icon = R.drawable.ic_add,
+                container = MaterialTheme.colorScheme.primary,
+                content = MaterialTheme.colorScheme.onPrimary,
+                onClick = onAddMoney,
+            )
+        }
+    }
+}
+
+@Composable
+private fun RowScope.ActionButton(
+    label: String,
+    icon: Int,
+    container: Color,
+    content: Color,
+    onClick: () -> Unit,
+) {
+    Row(
+        Modifier
+            .weight(1f)
+            .height(56.dp)
+            .clip(RoundedCornerShape(28.dp))
+            .background(container)
+            .clickable(role = Role.Button, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+    ) {
+        Icon(painter = painterResource(icon), contentDescription = null, tint = content, modifier = Modifier.size(20.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
+            color = content,
+        )
+    }
+}
+
+// ---- Previews ----
+
+private val PreviewGoal = Goal(
+    id = "1",
+    name = "Wedding fund",
+    targetMinor = 1_200_000L,
+    savedMinor = 780_000L,
+    startDate = LocalDate.now().minusDays(210),
+    endDate = LocalDate.now().plusDays(150),
+    jarTint = "Sage",
+    completedAt = null,
+    createdAt = 0L,
+    updatedAt = 0L,
+)
+
+private val PreviewState = DetailUiState(
+    isLoading = false,
+    goal = PreviewGoal,
+    tint = JarTintKey.Sage,
+    fill = 0.65f,
+    todayFraction = 0.58f,
+    status = GoalStatus.OnTrack,
+    daysLeft = 150,
+    savedText = "$7,800",
+    targetText = "$12,000",
+    rates = DetailRates("$28", "$196", "$840"),
+    entries = listOf(
+        DetailEntryUi("a", "Salary", true, "Nov 5", "+$800"),
+        DetailEntryUi("b", "Ring deposit", false, "Sep 18", "−$400"),
+        DetailEntryUi("c", null, true, "Sep 4", "+$800"),
+    ),
+)
+
+@Preview(name = "Light", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun DetailLightPreview() {
+    GoalTrackerTheme(darkTheme = false) { DetailContent(PreviewState, {}, {}, {}, {}, {}) }
+}
+
+@Preview(name = "Dark", showBackground = true, widthDp = 390, heightDp = 844, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun DetailDarkPreview() {
+    GoalTrackerTheme(darkTheme = true) { DetailContent(PreviewState, {}, {}, {}, {}, {}) }
+}
+
+@Preview(name = "No history light", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun DetailEmptyLightPreview() {
+    GoalTrackerTheme(darkTheme = false) {
+        DetailContent(PreviewState.copy(entries = emptyList(), fill = 0f, savedText = "$0", status = GoalStatus.Behind), {}, {}, {}, {}, {})
+    }
+}

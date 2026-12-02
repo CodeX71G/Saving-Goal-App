@@ -14,3 +14,7 @@ data object CalendarRoute
 
 @Serializable
 data object SettingsRoute
+
+/** The Goal detail screen of one goal. Not a tab, so the bottom bar is hidden there. */
+@Serializable
+data class GoalDetailRoute(val goalId: String)

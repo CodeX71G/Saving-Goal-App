@@ -196,7 +196,7 @@ fun NewGoalSheetContent(
             }
         }
 
-        CreateButton(enabled = !state.isSaving, onClick = onCreate)
+        CreateButton(enabled = !state.isSaving, isEditing = state.isEditing, onClick = onCreate)
     }
 
     when (pickerFor) {
@@ -235,7 +235,7 @@ private fun SheetHeader(state: NewGoalUiState) {
         }
         Column(Modifier.weight(1f)) {
             Text(
-                text = stringResource(R.string.new_goal),
+                text = stringResource(if (state.isEditing) R.string.newgoal_edit_title else R.string.new_goal),
                 style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Medium),
                 color = MaterialTheme.colorScheme.onBackground,
             )
@@ -375,7 +375,7 @@ private fun TintDot(key: JarTintKey, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun CreateButton(enabled: Boolean, onClick: () -> Unit) {
+private fun CreateButton(enabled: Boolean, isEditing: Boolean, onClick: () -> Unit) {
     Box(
         Modifier
             .fillMaxWidth()
@@ -387,7 +387,7 @@ private fun CreateButton(enabled: Boolean, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = stringResource(R.string.newgoal_create),
+            text = stringResource(if (isEditing) R.string.newgoal_save else R.string.newgoal_create),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onPrimary,
         )

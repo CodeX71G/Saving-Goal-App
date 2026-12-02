@@ -98,7 +98,7 @@ private fun shortDate(epochMillis: Long): String =
         .format(DateTimeFormatter.ofPattern("MMM d", Locale.getDefault()))
 
 /** "$820" for whole amounts, "$820.50" when there are cents, like the canvas. */
-private fun money(minor: Long, currencyCode: String): String {
+internal fun money(minor: Long, currencyCode: String): String {
     val digits = MoneyFormat.fractionDigits(currencyCode)
     var unit = 1L
     repeat(digits) { unit *= 10L }

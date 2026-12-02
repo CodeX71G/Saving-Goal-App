@@ -54,4 +54,25 @@
     <string name="newgoal_error_days">Enter days</string>
     <string name="action_ok">OK</string>
     <string name="action_cancel">Cancel</string>
+    <!-- Goal detail -->
+    <string name="detail_back">Back</string>
+    <string name="detail_more">More options</string>
+    <string name="detail_edit">Edit goal</string>
+    <string name="detail_delete">Delete goal</string>
+    <string name="detail_deleted">Deleted %1$s</string>
+    <string name="detail_undo">Undo</string>
+    <string name="detail_per_day">per day</string>
+    <string name="detail_per_week">per week</string>
+    <string name="detail_per_month">per month</string>
+    <string name="detail_history">History</string>
+    <string name="detail_deposit">Deposit</string>
+    <string name="detail_withdrawal">Withdrawal</string>
+    <string name="detail_add_money">Add money</string>
+    <string name="detail_withdraw">Withdraw</string>
+    <plurals name="detail_entries">
+        <item quantity="one">%1$d entry</item>
+        <item quantity="other">%1$d entries</item>
+    </plurals>
+    <string name="newgoal_edit_title">Edit goal</string>
+    <string name="newgoal_save">Save changes</string>
 </resources>
