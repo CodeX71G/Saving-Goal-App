@@ -52,6 +52,7 @@ fun Jar(
     val colors = GoalTheme.colors
     val jarTint = colors.tint(tint)
     val gold = colors.gold
+    val lineColor = MaterialTheme.colorScheme.onBackground
 
     val w = width.value
     val bodyH = bodyHeight.value
@@ -72,7 +73,7 @@ fun Jar(
                 ink = jarTint.ink,
                 glass = lerp(jarTint.background, Color.White, 0.45f),
                 neckGlass = lerp(jarTint.background, Color.White, 0.40f),
-                line = MaterialTheme.colorScheme.onBackground,
+                line = lineColor,
                 gold = gold,
             )
         }
