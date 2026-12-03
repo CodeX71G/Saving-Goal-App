@@ -473,8 +473,8 @@ private fun ReminderSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit)
         checked = checked,
         onCheckedChange = onCheckedChange,
         colors = SwitchDefaults.colors(
-            checkedThumbColor = if (GoalTheme.colors.isDark) MaterialTheme.colorScheme.onPrimary else GoalTheme.colors.lime,
-            checkedTrackColor = MaterialTheme.colorScheme.primary,
+            checkedThumbColor = com.practice.goaltracker.ui.theme.LightGoalColors.lime,
+            checkedTrackColor = com.practice.goaltracker.ui.theme.BrandLight,
             checkedBorderColor = Color.Transparent,
             uncheckedThumbColor = GoalTheme.colors.mute,
             uncheckedTrackColor = GoalTheme.colors.line,

@@ -1,5 +1,8 @@
 package com.practice.goaltracker.ui.home
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectDragGestures
+
 import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.withFrameNanos
@@ -246,6 +249,31 @@ private fun ReorderableRows(
         }
     }
 
+    fun startDrag(id: String, fromHandle: Boolean) {
+        draggedId = id
+        dragOffset = 0f
+        moved = fromHandle
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+    }
+
+    fun dragBy(id: String, dy: Float) {
+        if (Math.abs(dy) > 0.5f) moved = true
+        dragOffset += dy
+        settle(id)
+    }
+
+    fun endDrag(id: String) {
+        draggedId = null
+        dragOffset = 0f
+        // Press and hold without dragging = quick Add money.
+        if (moved) onReorder(order) else onQuickAdd(id)
+    }
+
+    fun cancelDrag() {
+        draggedId = null
+        dragOffset = 0f
+    }
+
     // Near the top or bottom edge of the list, keep scrolling so the row can travel any distance.
     LaunchedEffect(draggedId) {
         val id = draggedId ?: return@LaunchedEffect
@@ -287,30 +315,16 @@ private fun ReorderableRows(
                 .onSizeChanged { heights[id] = it.height }
                 .then(
                     if (canReorder) {
+                        // Press and hold anywhere on the row, then drag.
                         Modifier.pointerInput(id) {
                             detectDragGesturesAfterLongPress(
-                                onDragStart = {
-                                    draggedId = id
-                                    dragOffset = 0f
-                                    moved = false
-                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                },
+                                onDragStart = { startDrag(id, false) },
                                 onDrag = { change, amount ->
                                     change.consume()
-                                    if (Math.abs(amount.y) > 0.5f) moved = true
-                                    dragOffset += amount.y
-                                    settle(id)
+                                    dragBy(id, amount.y)
                                 },
-                                onDragEnd = {
-                                    draggedId = null
-                                    dragOffset = 0f
-                                    // Press and hold without dragging = quick Add money.
-                                    if (moved) onReorder(order) else onQuickAdd(id)
-                                },
-                                onDragCancel = {
-                                    draggedId = null
-                                    dragOffset = 0f
-                                },
+                                onDragEnd = { endDrag(id) },
+                                onDragCancel = { cancelDrag() },
                             )
                         }
                     } else {
@@ -320,6 +334,38 @@ private fun ReorderableRows(
                 .background(GoalTheme.colors.card),
         ) {
             GoalRow(row = row, onClick = { onGoalClick(row.id) })
+            if (canReorder) {
+                // Grab handle: drag from here at once, no long press needed.
+                Box(
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(width = 56.dp, height = 44.dp)
+                        .pointerInput(id) {
+                            detectDragGestures(
+                                onDragStart = { startDrag(id, true) },
+                                onDrag = { change, amount ->
+                                    change.consume()
+                                    dragBy(id, amount.y)
+                                },
+                                onDragEnd = { endDrag(id) },
+                                onDragCancel = { cancelDrag() },
+                            )
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val dot = GoalTheme.colors.mute
+                    Canvas(Modifier.size(width = 14.dp, height = 18.dp)) {
+                        val r = 1.6.dp.toPx()
+                        for (col in 0..1) for (rw in 0..2) {
+                            drawCircle(
+                                dot,
+                                r,
+                                Offset(size.width * (0.2f + 0.6f * col), size.height * (0.1f + 0.4f * rw)),
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
