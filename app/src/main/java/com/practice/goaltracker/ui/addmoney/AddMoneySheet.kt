@@ -116,7 +116,6 @@ fun AddMoneySheetContent(
         DetailsCard(
             state = state,
             onDateClick = { pickingDate = true },
-            onDailyShare = onDailyShare,
             onNoteChange = onNoteChange,
         )
         Spacer(Modifier.height(12.dp))
@@ -139,8 +138,8 @@ private fun ModeToggle(mode: MoneyMode, signal: Color, onModeChange: (MoneyMode)
     Row(
         Modifier
             .fillMaxWidth()
-            .height(44.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .height(48.dp)
+            .clip(RoundedCornerShape(14.dp))
             .background(colors.key)
             .padding(4.dp),
     ) {
@@ -156,7 +155,7 @@ private fun RowScope.ModeItem(label: String, selected: Boolean, signal: Color, o
         Modifier
             .weight(1f)
             .fillMaxHeight()
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(11.dp))
             .background(if (selected) signal else Color.Transparent)
             .clickable(role = Role.Tab, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -237,14 +236,13 @@ private fun GoalBar(state: AddMoneyUiState) {
 private fun DetailsCard(
     state: AddMoneyUiState,
     onDateClick: () -> Unit,
-    onDailyShare: () -> Unit,
     onNoteChange: (String) -> Unit,
 ) {
     val colors = GoalTheme.colors
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(colors.card),
     ) {
         CardRow(
@@ -257,22 +255,6 @@ private fun DetailsCard(
                 style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
                 color = MaterialTheme.colorScheme.onBackground,
             )
-        }
-        val daily = state.dailyShareText
-        if (daily != null) {
-            CardDivider()
-            CardRow(
-                icon = R.drawable.ic_water_drop,
-                iconTint = colors.tint(state.tint).ink,
-                label = stringResource(R.string.addmoney_daily_label),
-                onClick = onDailyShare,
-            ) {
-                Text(
-                    text = daily,
-                    style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-            }
         }
         CardDivider()
         CardRow(icon = R.drawable.ic_edit, label = stringResource(R.string.addmoney_note), onClick = null) {
@@ -304,7 +286,7 @@ private fun DetailsCard(
 
 @Composable
 private fun CardDivider() {
-    Box(Modifier.padding(start = 46.dp).fillMaxWidth().height(1.dp).background(GoalTheme.colors.line))
+    Box(Modifier.padding(start = 48.dp).fillMaxWidth().height(1.dp).background(GoalTheme.colors.line))
 }
 
 /** One line of the card: icon, name on the left, its value on the right. */
@@ -321,9 +303,9 @@ private fun CardRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .height(48.dp)
+            .height(52.dp)
             .then(click)
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -476,8 +458,8 @@ private fun RowScope.Key(onClick: () -> Unit, content: @Composable () -> Unit) {
     Box(
         Modifier
             .weight(1f)
-            .height(54.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .height(56.dp)
+            .clip(RoundedCornerShape(14.dp))
             .background(GoalTheme.colors.key)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -516,11 +498,19 @@ private fun SaveButton(state: AddMoneyUiState, onSave: () -> Unit) {
             .clickable(enabled = state.canSave, role = Role.Button, onClick = onSave),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
-            color = Color.White,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(
+                painter = painterResource(if (state.mode == MoneyMode.Add) R.drawable.ic_add else R.drawable.ic_remove),
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(20.dp),
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleSmall.copy(fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
+                color = Color.White,
+            )
+        }
     }
 }
 
