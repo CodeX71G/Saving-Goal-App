@@ -139,7 +139,7 @@ private fun ModeToggle(mode: MoneyMode, onModeChange: (MoneyMode) -> Unit) {
         Modifier
             .fillMaxWidth()
             .height(44.dp)
-            .clip(RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(10.dp))
             .background(colors.key)
             .padding(4.dp),
     ) {
@@ -155,7 +155,7 @@ private fun RowScope.ModeItem(label: String, selected: Boolean, onClick: () -> U
         Modifier
             .weight(1f)
             .fillMaxHeight()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(10.dp))
             .background(if (selected) colors.card else Color.Transparent)
             .clickable(role = Role.Tab, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -271,7 +271,7 @@ private fun Chip(
     Row(
         modifier
             .height(34.dp)
-            .clip(RoundedCornerShape(17.dp))
+            .clip(RoundedCornerShape(10.dp))
             .background(colors.card)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp),
@@ -300,7 +300,7 @@ private fun NoteField(value: String, onValueChange: (String) -> Unit, onDone: ()
         Modifier
             .fillMaxWidth()
             .height(48.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(10.dp))
             .background(GoalTheme.colors.key)
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.CenterStart,
@@ -366,7 +366,7 @@ private fun RowScope.Key(onClick: () -> Unit, content: @Composable () -> Unit) {
         Modifier
             .weight(1f)
             .height(54.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(10.dp))
             .background(GoalTheme.colors.key)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,

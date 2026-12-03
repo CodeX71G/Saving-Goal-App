@@ -405,7 +405,7 @@ private fun GoalSavedLine(row: GoalSavedRow) {
         Box(
             Modifier
                 .size(width = 44.dp, height = 48.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(8.dp))
                 .background(tint.background),
             contentAlignment = Alignment.Center,
         ) {

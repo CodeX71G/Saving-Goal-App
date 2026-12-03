@@ -382,7 +382,7 @@ private fun StatusPill(state: DetailUiState) {
     Row(
         Modifier
             .height(26.dp)
-            .clip(RoundedCornerShape(13.dp))
+            .clip(RoundedCornerShape(8.dp))
             .background(colors.card)
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -405,7 +405,7 @@ private fun GoalReachedPill() {
     Row(
         Modifier
             .height(28.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(8.dp))
             .background(colors.lime)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -450,7 +450,7 @@ private fun DoneStatsCard(state: DetailUiState) {
         Modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
-            .clip(RoundedCornerShape(26.dp))
+            .clip(RoundedCornerShape(8.dp))
             .background(colors.card),
     ) {
         RateCell(
@@ -474,7 +474,7 @@ private fun RatesCard(rates: DetailRates) {
         Modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
-            .clip(RoundedCornerShape(26.dp))
+            .clip(RoundedCornerShape(8.dp))
             .background(colors.card),
     ) {
         RateCell(rates.perDay, stringResource(R.string.detail_per_day))
@@ -545,7 +545,7 @@ private fun HistoryCard(state: DetailUiState) {
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(8.dp))
             .background(colors.card),
     ) {
         state.entries.forEachIndexed { index, entry ->

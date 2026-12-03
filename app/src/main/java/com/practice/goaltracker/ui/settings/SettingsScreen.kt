@@ -428,7 +428,7 @@ private fun SettingsRow(
         Box(
             Modifier
                 .size(38.dp)
-                .background(fixed.background, RoundedCornerShape(13.dp)),
+                .background(fixed.background, RoundedCornerShape(8.dp)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
