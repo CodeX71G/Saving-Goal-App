@@ -48,6 +48,8 @@
     </plurals>
     <!-- New goal sheet -->
     <string name="newgoal_name">Goal Name</string>
+    <string name="newgoal_name_hint">e.g. Wedding fund</string>
+    <string name="newgoal_note_hint">Optional</string>
     <string name="newgoal_colour">Colour</string>
     <string name="newgoal_note">Note</string>
     <string name="newgoal_target">Goal Amount</string>

@@ -119,7 +119,7 @@ fun NewGoalSheetContent(
             ) {
                 TextValue(
                     value = state.name,
-                    endAligned = true,
+                    placeholder = stringResource(R.string.newgoal_name_hint),
                     onValueChange = onNameChange,
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Words,
@@ -135,22 +135,15 @@ fun NewGoalSheetContent(
                 onClick = { targetFocus.requestFocus() },
             ) {
                 run {
-                    Spacer(Modifier.weight(1f))
-                    Text(
-                        text = state.currencySymbol,
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp),
-                        color = GoalTheme.colors.mute,
-                        modifier = Modifier.padding(end = 6.dp),
-                    )
                     TextValue(
                         value = state.target,
-                        endAligned = true,
+                        placeholder = state.currencySymbol + " 0",
                         onValueChange = onTargetChange,
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Decimal,
                             imeAction = ImeAction.Done,
                         ),
-                        modifier = Modifier.width(140.dp).focusRequester(targetFocus),
+                        modifier = Modifier.weight(1f).focusRequester(targetFocus),
                     )
                 }
             }
@@ -182,7 +175,7 @@ fun NewGoalSheetContent(
                     if (end != null) {
                         Text(
                             text = stringResource(R.string.newgoal_ends_on, shortDate(end)),
-                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                            style = MaterialTheme.typography.bodyMedium,
                             color = GoalTheme.colors.mute,
                             modifier = Modifier.padding(end = 12.dp),
                         )
@@ -194,12 +187,12 @@ fun NewGoalSheetContent(
                             keyboardType = KeyboardType.Number,
                             imeAction = ImeAction.Done,
                         ),
-                        endAligned = true,
-                        modifier = Modifier.width(52.dp).focusRequester(daysFocus),
+                        placeholder = "30",
+                        modifier = Modifier.width(72.dp).focusRequester(daysFocus),
                     )
                     Text(
                         text = stringResource(R.string.newgoal_days_unit),
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp),
+                        style = MaterialTheme.typography.titleMedium,
                         color = GoalTheme.colors.mute,
                         modifier = Modifier.padding(start = 6.dp),
                     )
@@ -216,7 +209,7 @@ fun NewGoalSheetContent(
             ) {
                 TextValue(
                     value = state.note,
-                    endAligned = true,
+                    placeholder = stringResource(R.string.newgoal_note_hint),
                     onValueChange = onNoteChange,
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Sentences,
@@ -300,7 +293,7 @@ private fun SheetHeader(state: NewGoalUiState, onBack: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(
                 text = stringResource(if (state.isEditing) R.string.newgoal_edit_title else R.string.new_goal),
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Medium),
+                style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onBackground,
             )
             val perDay = state.perDay
@@ -362,7 +355,7 @@ private fun StackedRow(label: String, isError: Boolean, onClick: (() -> Unit)?, 
     Column(Modifier.fillMaxWidth().then(click).padding(horizontal = 16.dp, vertical = 10.dp)) {
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
+            style = MaterialTheme.typography.bodyMedium,
             color = if (isError) MaterialTheme.colorScheme.error else GoalTheme.colors.mute,
             modifier = Modifier.padding(bottom = 2.dp),
         )
@@ -374,14 +367,14 @@ private fun StackedRow(label: String, isError: Boolean, onClick: (() -> Unit)?, 
 @Composable
 private fun FieldLine(label: String, isError: Boolean, onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
     Row(
-        Modifier.fillMaxWidth().height(52.dp).clickable(onClick = onClick).padding(horizontal = 16.dp),
+        Modifier.fillMaxWidth().height(58.dp).clickable(onClick = onClick).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, fontWeight = FontWeight.Medium),
+            style = MaterialTheme.typography.bodyLarge,
             color = if (isError) MaterialTheme.colorScheme.error else GoalTheme.colors.mute,
-            modifier = Modifier.padding(end = 12.dp),
+            modifier = Modifier.width(104.dp),
         )
         content()
     }
@@ -400,7 +393,7 @@ private fun LineRow(label: String, isError: Boolean, onClick: () -> Unit, value:
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, fontWeight = FontWeight.Medium),
+            style = MaterialTheme.typography.bodyLarge,
             color = if (isError) MaterialTheme.colorScheme.error else GoalTheme.colors.mute,
             modifier = Modifier.weight(1f),
         )
@@ -412,7 +405,7 @@ private fun LineRow(label: String, isError: Boolean, onClick: () -> Unit, value:
 private fun ValueText(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp),
+        style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.onBackground,
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
@@ -435,7 +428,7 @@ private fun TextValue(
         value = value,
         onValueChange = onValueChange,
         singleLine = true,
-        textStyle = (if (large) MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp) else MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp)).copy(
+        textStyle = MaterialTheme.typography.titleMedium.copy(
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = if (endAligned) androidx.compose.ui.text.style.TextAlign.End else androidx.compose.ui.text.style.TextAlign.Unspecified,
         ),
@@ -443,12 +436,18 @@ private fun TextValue(
         keyboardOptions = keyboardOptions,
         modifier = modifier,
         decorationBox = { inner ->
-            Box {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(GoalTheme.colors.key)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+            ) {
                 if (value.isEmpty() && placeholder.isNotEmpty()) {
                     Text(
                         text = placeholder,
                         style = MaterialTheme.typography.titleMedium,
-                        color = GoalTheme.colors.mute.copy(alpha = 0.6f),
+                        color = GoalTheme.colors.mute.copy(alpha = 0.55f),
                     )
                 }
                 inner()
