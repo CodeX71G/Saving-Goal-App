@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -86,17 +85,16 @@ private fun PopupCard(
     Dialog(onDismissRequest = onDismiss) {
         Column(
             Modifier
-                .widthIn(max = 300.dp)
                 .fillMaxWidth()
                 .graphicsLayer { translationX = wave * reach }
-                .clip(RoundedCornerShape(28.dp))
+                .clip(RoundedCornerShape(32.dp))
                 .background(colors.card)
-                .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 18.dp),
+                .padding(start = 24.dp, end = 24.dp, top = 30.dp, bottom = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(
                 Modifier
-                    .size(76.dp)
+                    .size(96.dp)
                     .graphicsLayer {
                         scaleX = pop.value
                         scaleY = pop.value
@@ -107,32 +105,32 @@ private fun PopupCard(
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
-                    Modifier.size(56.dp).clip(CircleShape).background(accent.copy(alpha = 0.18f)),
+                    Modifier.size(70.dp).clip(CircleShape).background(accent.copy(alpha = 0.18f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(
-                        Modifier.size(38.dp).clip(CircleShape).background(accent),
+                        Modifier.size(46.dp).clip(CircleShape).background(accent),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(painterResource(icon), contentDescription = null, tint = Color.White, modifier = Modifier.size(21.dp))
+                        Icon(painterResource(icon), contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp))
                     }
                 }
             }
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(20.dp))
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Medium),
                 color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(8.dp))
             Text(
                 text = message,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyLarge,
                 color = colors.mute,
                 textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(26.dp))
             buttons()
         }
     }
@@ -231,12 +229,12 @@ private fun PopupButton(
 ) {
     Box(
         modifier
-            .height(46.dp)
+            .height(52.dp)
             .clip(RoundedCornerShape(50))
             .background(background)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text = label, style = MaterialTheme.typography.titleSmall, color = content)
+        Text(text = label, style = MaterialTheme.typography.titleMedium, color = content)
     }
 }

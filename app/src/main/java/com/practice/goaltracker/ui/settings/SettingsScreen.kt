@@ -205,7 +205,19 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         state = state,
         version = version,
         onThemeChange = viewModel::setThemeMode,
-        onCurrencyChange = viewModel::setCurrency,
+        onCurrencyChange = { code ->
+            viewModel.setCurrency(code)
+            notice = SettingsNotice(
+                R.drawable.ic_payments,
+                com.practice.goaltracker.ui.components.NoticeTone.Success,
+                context.getString(R.string.notice_currency_title),
+                context.getString(
+                    R.string.notice_currency_text,
+                    com.practice.goaltracker.domain.MoneyFormat.symbol(code),
+                    code,
+                ),
+            )
+        },
         onRemindersChange = { on ->
             if (on) withPermission(PendingAction.EnableReminders) else viewModel.setRemindersEnabled(false)
         },
