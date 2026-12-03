@@ -77,6 +77,7 @@ fun NewGoalSheetContent(
     onEndDateChange: (LocalDate) -> Unit,
     onDaysChange: (String) -> Unit,
     onTintChange: (JarTintKey) -> Unit,
+    onNoteChange: (String) -> Unit,
     onCreate: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -102,7 +103,6 @@ fun NewGoalSheetContent(
             TextValue(
                 value = state.name,
                 onValueChange = onNameChange,
-                placeholder = stringResource(R.string.newgoal_name_hint),
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Words,
                     imeAction = ImeAction.Next,
@@ -129,7 +129,6 @@ fun NewGoalSheetContent(
                     TextValue(
                         value = state.target,
                         onValueChange = onTargetChange,
-                        placeholder = stringResource(R.string.newgoal_target_hint),
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Decimal,
                             imeAction = ImeAction.Done,
@@ -187,6 +186,23 @@ fun NewGoalSheetContent(
                     }
                 }
             }
+        }
+
+        val noteFocus = remember { FocusRequester() }
+        FieldCard(
+            label = stringResource(R.string.newgoal_note),
+            isError = false,
+            onClick = { noteFocus.requestFocus() },
+        ) {
+            TextValue(
+                value = state.note,
+                onValueChange = onNoteChange,
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Sentences,
+                    imeAction = ImeAction.Done,
+                ),
+                modifier = Modifier.fillMaxWidth().focusRequester(noteFocus),
+            )
         }
 
         JarTintKey.entries.chunked(6).forEach { rowKeys ->
@@ -476,7 +492,7 @@ private fun previewState(mode: EndMode, error: Boolean = false): NewGoalUiState 
 @Composable
 private fun PreviewSheet(state: NewGoalUiState) {
     Box(Modifier.background(MaterialTheme.colorScheme.background)) {
-        NewGoalSheetContent(state, {}, {}, {}, {}, {}, {}, {}, {})
+        NewGoalSheetContent(state, {}, {}, {}, {}, {}, {}, {}, {}, {})
     }
 }
 

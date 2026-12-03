@@ -5,10 +5,12 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [GoalEntity::class, EntryEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -22,6 +24,15 @@ abstract class GoalDatabase : RoomDatabase() {
 
         fun create(context: Context): GoalDatabase =
             Room.databaseBuilder(context.applicationContext, GoalDatabase::class.java, FILE_NAME)
+                .addMigrations(MIGRATION_1_2)
                 .build()
+
+        /** Adds the goal note and the list order. Existing goals keep their old order. */
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE goals ADD COLUMN note TEXT")
+                db.execSQL("ALTER TABLE goals ADD COLUMN sortOrder INTEGER NOT NULL DEFAULT 0")
+            }
+        }
     }
 }

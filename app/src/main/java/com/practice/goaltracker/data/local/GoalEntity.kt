@@ -32,4 +32,8 @@ data class GoalEntity(
     val createdAt: Long,
     val updatedAt: Long,
     @ColumnInfo(defaultValue = "0") val deleted: Boolean = false,
+    /** Why the user keeps this goal (optional). */
+    val note: String? = null,
+    /** Position in the Goals list: lower comes first. New goals get the lowest value, so they sit on top. */
+    @ColumnInfo(defaultValue = "0") val sortOrder: Long = 0L,
 )

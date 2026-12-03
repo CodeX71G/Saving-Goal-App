@@ -143,6 +143,9 @@ object MoneyColors {
     private val RedLight = Color(0xFFC0392B)
     private val RedDark = Color(0xFFE0645A)
 
+    fun signalGreen(dark: Boolean): Color = if (dark) GreenDark else GreenLight
+    fun signalRed(dark: Boolean): Color = if (dark) RedDark else RedLight
+
     fun add(tint: JarTint, dark: Boolean): Color =
         androidx.compose.ui.graphics.lerp(if (dark) GreenDark else GreenLight, tint.ink, 0.12f)
 

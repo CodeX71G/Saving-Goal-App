@@ -13,7 +13,7 @@ interface GoalDao {
         """
         SELECT * FROM goals
         WHERE deleted = 0 AND completedAt IS NULL
-        ORDER BY endDate ASC, createdAt ASC
+        ORDER BY sortOrder ASC, endDate ASC, createdAt ASC
         """
     )
     fun observeActive(): Flow<List<GoalEntity>>
@@ -49,6 +49,13 @@ interface GoalDao {
 
     @Query("UPDATE goals SET completedAt = :completedAt, updatedAt = :updatedAt WHERE id = :id")
     suspend fun setCompletedAt(id: String, completedAt: Long?, updatedAt: Long)
+
+    /** Lowest list position in use, or null with no goals. A new goal goes one below it. */
+    @Query("SELECT MIN(sortOrder) FROM goals")
+    suspend fun minSortOrder(): Long?
+
+    @Query("UPDATE goals SET sortOrder = :sortOrder, updatedAt = :updatedAt WHERE id = :id")
+    suspend fun setSortOrder(id: String, sortOrder: Long, updatedAt: Long)
 
     /** Every row, deleted ones too. Used later by backup. */
     @Query("SELECT * FROM goals")

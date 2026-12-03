@@ -23,7 +23,18 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.zIndex
+import com.practice.goaltracker.ui.components.GoalRowUi
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -71,6 +82,7 @@ fun HomeScreen(
         state = state,
         onTabSelect = viewModel::selectTab,
         onGoalClick = onGoalClick,
+        onReorder = viewModel::reorder,
         // Same setting as in Settings: flips between Light and Dark.
         onDarkModeClick = { viewModel.setThemeMode(if (isDark) ThemeMode.Light else ThemeMode.Dark) },
         onRemindersClick = onRemindersClick,
@@ -86,6 +98,7 @@ fun HomeContent(
     onDarkModeClick: () -> Unit,
     onRemindersClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onReorder: (List<String>) -> Unit = {},
 ) {
     val colors = GoalTheme.colors
     val sage = colors.sage.background
@@ -147,14 +160,91 @@ fun HomeContent(
                             .fillMaxWidth()
                             .background(colors.card),
                     ) {
-                        state.rows.forEachIndexed { index, row ->
-                            if (index > 0) GoalRowDivider()
-                            GoalRow(row = row, onClick = { onGoalClick(row.id) })
-                        }
+                        ReorderableRows(
+                            rows = state.rows,
+                            canReorder = state.tab == HomeTab.Active,
+                            onGoalClick = onGoalClick,
+                            onReorder = onReorder,
+                        )
                     }
                     Spacer(Modifier.height(24.dp))
                 }
             }
+        }
+    }
+}
+
+/**
+ * The goal rows. Press and hold a row, then drag it up or down to move it. The new order is
+ * saved when the finger lifts.
+ */
+@Composable
+private fun ReorderableRows(
+    rows: List<GoalRowUi>,
+    canReorder: Boolean,
+    onGoalClick: (String) -> Unit,
+    onReorder: (List<String>) -> Unit,
+) {
+    var order by remember(rows) { mutableStateOf(rows.map { it.id }) }
+    var draggedId by remember { mutableStateOf<String?>(null) }
+    var dragOffset by remember { mutableStateOf(0f) }
+    val heights = remember { mutableMapOf<String, Int>() }
+    val byId = rows.associateBy { it.id }
+    val haptics = LocalHapticFeedback.current
+
+    order.forEachIndexed { index, id ->
+        val row = byId[id] ?: return@forEachIndexed
+        if (index > 0 && draggedId != id) GoalRowDivider()
+        val isDragged = draggedId == id
+        Box(
+            Modifier
+                .zIndex(if (isDragged) 1f else 0f)
+                .graphicsLayer {
+                    translationY = if (isDragged) dragOffset else 0f
+                    shadowElevation = if (isDragged) 12.dp.toPx() else 0f
+                }
+                .onSizeChanged { heights[id] = it.height }
+                .then(
+                    if (canReorder && rows.size > 1) {
+                        Modifier.pointerInput(id) {
+                            detectDragGesturesAfterLongPress(
+                                onDragStart = {
+                                    draggedId = id
+                                    dragOffset = 0f
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                },
+                                onDrag = { change, amount ->
+                                    change.consume()
+                                    dragOffset += amount.y
+                                    val at = order.indexOf(id)
+                                    val below = order.getOrNull(at + 1)
+                                    val above = order.getOrNull(at - 1)
+                                    if (below != null && dragOffset > (heights[below] ?: 0) / 2f) {
+                                        dragOffset -= (heights[below] ?: 0)
+                                        order = order.toMutableList().also { it.add(at + 1, it.removeAt(at)) }
+                                    } else if (above != null && dragOffset < -(heights[above] ?: 0) / 2f) {
+                                        dragOffset += (heights[above] ?: 0)
+                                        order = order.toMutableList().also { it.add(at - 1, it.removeAt(at)) }
+                                    }
+                                },
+                                onDragEnd = {
+                                    draggedId = null
+                                    dragOffset = 0f
+                                    onReorder(order)
+                                },
+                                onDragCancel = {
+                                    draggedId = null
+                                    dragOffset = 0f
+                                },
+                            )
+                        }
+                    } else {
+                        Modifier
+                    },
+                )
+                .background(GoalTheme.colors.card),
+        ) {
+            GoalRow(row = row, onClick = { onGoalClick(row.id) })
         }
     }
 }

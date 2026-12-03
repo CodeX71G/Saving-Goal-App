@@ -39,6 +39,9 @@ interface GoalRepository {
      */
     suspend fun updateGoal(id: String, draft: GoalDraft): Boolean
 
+    /** Saves the order of the Goals list: [orderedIds] first to last. */
+    suspend fun reorderGoals(orderedIds: List<String>)
+
     /** Soft delete. [restoreGoal] undoes it. */
     suspend fun deleteGoal(id: String)
 

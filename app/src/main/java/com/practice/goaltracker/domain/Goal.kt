@@ -19,6 +19,7 @@ data class Goal(
     val completedAt: Long?,
     val createdAt: Long,
     val updatedAt: Long,
+    val note: String? = null,
 ) {
     val isCompleted: Boolean get() = completedAt != null
 }
@@ -40,4 +41,5 @@ data class GoalDraft(
     val startDate: LocalDate,
     val endDate: LocalDate,
     val jarTint: String,
+    val note: String? = null,
 )

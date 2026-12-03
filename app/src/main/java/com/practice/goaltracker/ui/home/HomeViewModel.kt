@@ -46,6 +46,11 @@ class HomeViewModel(
 
     private val selectedTab = MutableStateFlow(HomeTab.Active)
 
+    /** Saves the order the user dragged the goals into. */
+    fun reorder(orderedIds: List<String>) {
+        viewModelScope.launch { goals.reorderGoals(orderedIds) }
+    }
+
     val uiState: StateFlow<HomeUiState> = combine(
         goals.observeActiveGoals(),
         goals.observeCompletedGoals(),
@@ -102,6 +107,27 @@ private fun shortDate(epochMillis: Long): String =
         .atZone(ZoneId.systemDefault())
         .toLocalDate()
         .format(DateTimeFormatter.ofPattern("MMM d", Locale.getDefault()))
+
+/** Short money for tight spots: "$527K", "$1.2M". Small amounts stay in full, like "$820". */
+internal fun compactMoney(minor: Long, currencyCode: String): String {
+    val digits = MoneyFormat.fractionDigits(currencyCode)
+    var unit = 1L
+    repeat(digits) { unit *= 10L }
+    val major = minor / unit.toDouble()
+    val abs = Math.abs(major)
+    val (value, suffix) = when {
+        abs >= 1_000_000_000 -> major / 1_000_000_000 to "B"
+        abs >= 1_000_000 -> major / 1_000_000 to "M"
+        abs >= 10_000 -> major / 1_000 to "K"
+        else -> return money(minor, currencyCode)
+    }
+    val text = if (Math.abs(value) >= 100 || value == Math.floor(value)) {
+        value.toLong().toString()
+    } else {
+        String.format(Locale.US, "%.1f", value).trimEnd('0').trimEnd('.')
+    }
+    return MoneyFormat.symbol(currencyCode) + text + suffix
+}
 
 /** "$820" for whole amounts, "$820.50" when there are cents, like the canvas. */
 internal fun money(minor: Long, currencyCode: String): String {

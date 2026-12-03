@@ -19,6 +19,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -139,6 +145,7 @@ fun InsightsContent(
 @Composable
 private fun RangeButton(months: Int, onRangeChange: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
+    var custom by remember { mutableStateOf(false) }
     Box {
         Row(
             Modifier
@@ -162,8 +169,22 @@ private fun RangeButton(months: Int, onRangeChange: (Int) -> Unit) {
                 modifier = Modifier.size(20.dp),
             )
         }
+        if (custom) {
+            CustomRangeDialog(
+                initial = months,
+                onDismiss = { custom = false },
+                onPick = { custom = false; onRangeChange(it) },
+            )
+        }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            listOf(3, 6).forEach { option ->
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.insights_range_custom)) },
+                onClick = {
+                    open = false
+                    custom = true
+                },
+            )
+            listOf(1, 3, 6, 12).forEach { option ->
                 DropdownMenuItem(
                     text = { Text(rangeLabel(option)) },
                     onClick = {
@@ -177,7 +198,35 @@ private fun RangeButton(months: Int, onRangeChange: (Int) -> Unit) {
 }
 
 @Composable
-private fun rangeLabel(months: Int): String = stringResource(R.string.insights_range_months, months)
+private fun rangeLabel(months: Int): String =
+    if (months == 1) stringResource(R.string.insights_range_one) else stringResource(R.string.insights_range_months, months)
+
+/** Asks for any number of months, 1 to 60. */
+@Composable
+private fun CustomRangeDialog(initial: Int, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
+    var text by remember { mutableStateOf(initial.toString()) }
+    val value = text.toIntOrNull()?.takeIf { it in 1..60 }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.insights_range_custom_title)) },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it.filter(Char::isDigit).take(2) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                suffix = { Text(stringResource(R.string.insights_range_unit)) },
+                isError = value == null,
+            )
+        },
+        confirmButton = {
+            TextButton(enabled = value != null, onClick = { value?.let(onPick) }) {
+                Text(stringResource(R.string.action_ok))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
 
 @Composable
 private fun SavedCard(state: InsightsUiState, onMonthClick: (YearMonth) -> Unit) {
@@ -222,11 +271,17 @@ private fun SavedCard(state: InsightsUiState, onMonthClick: (YearMonth) -> Unit)
                     )
                 }
                 .padding(top = 8.dp)
-                .height(170.dp),
+                .height(170.dp)
+                .then(if (state.bars.size > 6) Modifier.horizontalScroll(rememberScrollState()) else Modifier),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
+            // Up to 6 months share the width. More than that: fixed-width columns that scroll sideways.
             state.bars.forEach { bar ->
-                MonthColumn(bar, onClick = { onMonthClick(bar.month) }, modifier = Modifier.weight(1f))
+                MonthColumn(
+                    bar,
+                    onClick = { onMonthClick(bar.month) },
+                    modifier = if (state.bars.size > 6) Modifier.width(60.dp) else Modifier.weight(1f),
+                )
             }
         }
     }

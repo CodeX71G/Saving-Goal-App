@@ -63,6 +63,9 @@ class RoomGoalRepository(
                 jarTint = draft.jarTint,
                 createdAt = time,
                 updatedAt = time,
+                note = draft.note?.trim()?.takeIf { it.isNotEmpty() },
+                // One below the lowest, so a new goal sits on top of the list.
+                sortOrder = (goalDao.minSortOrder() ?: 0L) - 1L,
             )
         )
         return id
@@ -80,10 +83,18 @@ class RoomGoalRepository(
                     startDate = draft.startDate,
                     endDate = draft.endDate,
                     jarTint = draft.jarTint,
+                    note = draft.note?.trim()?.takeIf { it.isNotEmpty() },
                     updatedAt = time,
                 )
             )
             syncCompletion(id, time)
+        }
+    }
+
+    override suspend fun reorderGoals(orderedIds: List<String>) {
+        database.withTransaction {
+            val time = now()
+            orderedIds.forEachIndexed { index, id -> goalDao.setSortOrder(id, index.toLong(), time) }
         }
     }
 
@@ -175,6 +186,7 @@ private fun GoalEntity.toGoal(savedMinor: Long) = Goal(
     completedAt = completedAt,
     createdAt = createdAt,
     updatedAt = updatedAt,
+    note = note,
 )
 
 private fun EntryEntity.toEntry() = Entry(

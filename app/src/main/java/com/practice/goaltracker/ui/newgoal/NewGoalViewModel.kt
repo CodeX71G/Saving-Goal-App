@@ -44,6 +44,7 @@ data class NewGoalUiState(
     /** The end date that will be saved, or null while the days are not valid. */
     val endDate: LocalDate?,
     val tint: JarTintKey,
+    val note: String = "",
     /** "$25" for the "$25 a day" line, or null until target and end are valid. */
     val perDay: String?,
     val nameError: Boolean = false,
@@ -58,6 +59,7 @@ private const val DEFAULT_SPAN_DAYS = 30L
 private const val MAX_DAYS = 36_500
 private const val MAX_NAME_LENGTH = 40
 private const val MAX_TARGET_LENGTH = 12
+private const val MAX_NOTE_LENGTH = 120
 
 /** The raw things the user typed or picked. */
 private data class Form(
@@ -68,6 +70,7 @@ private data class Form(
     val byDateEnd: LocalDate = LocalDate.now().plusDays(DEFAULT_SPAN_DAYS),
     val days: String = "",
     val tint: JarTintKey = JarTintKey.Sage,
+    val note: String = "",
     val showErrors: Boolean = false,
     val saving: Boolean = false,
     /** Id of the goal being edited, or null when creating a new one. */
@@ -98,6 +101,7 @@ private fun Form.toDraft(currencyCode: String): GoalDraft? {
         startDate = start,
         endDate = end,
         jarTint = tint.name,
+        note = note.trim().ifEmpty { null },
     )
 }
 
@@ -119,6 +123,7 @@ private fun Form.toUiState(currencyCode: String): NewGoalUiState {
         days = days,
         endDate = endDate(),
         tint = tint,
+        note = note,
         perDay = perDay,
         nameError = showErrors && name.isBlank(),
         targetError = showErrors && minor == null,
@@ -173,6 +178,7 @@ class NewGoalViewModel(
                 mode = EndMode.ByDate,
                 byDateEnd = goal.endDate,
                 tint = runCatching { JarTintKey.valueOf(goal.jarTint) }.getOrDefault(JarTintKey.Sage),
+                note = goal.note.orEmpty(),
                 editingId = goal.id,
             )
         }
@@ -224,6 +230,10 @@ class NewGoalViewModel(
 
     fun setDays(text: String) {
         form.update { it.copy(days = text.filter { c -> c.isDigit() }.take(5)) }
+    }
+
+    fun setNote(text: String) {
+        form.update { it.copy(note = text.replace('\n', ' ').take(MAX_NOTE_LENGTH)) }
     }
 
     fun setTint(tint: JarTintKey) {

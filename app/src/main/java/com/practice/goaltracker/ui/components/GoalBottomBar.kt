@@ -2,6 +2,7 @@ package com.practice.goaltracker.ui.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -47,7 +48,7 @@ enum class NavTab(@DrawableRes val icon: Int, val label: Int) {
 }
 
 private val BarHeight = 60.dp
-private val FabSize = 58.dp
+private val FabSize = 64.dp
 private val FabRise = 26.dp
 
 /**
@@ -91,6 +92,7 @@ fun GoalBottomBar(
                 .size(FabSize)
                 .shadow(8.dp, CircleShape, ambientColor = Color(0x3316201B), spotColor = Color(0x3316201B))
                 .background(colors.card, CircleShape)
+                .border(4.dp, colors.navBar, CircleShape)
                 .clickable(onClickLabel = stringResource(R.string.new_goal), role = Role.Button, onClick = onAddClick),
             contentAlignment = Alignment.Center,
         ) {

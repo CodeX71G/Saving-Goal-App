@@ -9,6 +9,7 @@ import com.practice.goaltracker.data.repository.GoalRepository
 import com.practice.goaltracker.data.settings.SettingsRepository
 import com.practice.goaltracker.domain.GoalProgress
 import com.practice.goaltracker.ui.components.CoinStackMaxCoins
+import com.practice.goaltracker.ui.home.compactMoney
 import com.practice.goaltracker.ui.home.money
 import com.practice.goaltracker.ui.theme.JarTintKey
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -89,7 +90,7 @@ class InsightsViewModel(
                 MonthBar(
                     month = month,
                     label = month.format(monthName),
-                    amountText = money(amount, currency),
+                    amountText = compactMoney(amount, currency),
                     coins = coins,
                     selected = month == selected,
                 )

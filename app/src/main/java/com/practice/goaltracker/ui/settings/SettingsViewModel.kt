@@ -85,9 +85,16 @@ internal fun currencyOption(code: String): CurrencyOption {
     )
 }
 
-/** Every real currency the phone knows, sorted by name. Pseudo-currencies (gold, test codes) are left out. */
-internal fun allCurrencyOptions(): List<CurrencyOption> =
-    Currency.getAvailableCurrencies()
-        .filter { it.defaultFractionDigits >= 0 }
-        .map { currencyOption(it.currencyCode) }
+/** The everyday currencies people actually use. Old, obscure and test currencies are left out. */
+private val CommonCurrencies = listOf(
+    "BDT", "USD", "EUR", "GBP", "INR", "PKR", "LKR", "NPR", "AED", "SAR", "QAR", "KWD", "BHD", "OMR",
+    "MYR", "SGD", "THB", "IDR", "PHP", "VND", "JPY", "CNY", "KRW", "HKD", "AUD", "NZD", "CAD", "CHF",
+    "SEK", "NOK", "DKK", "TRY", "RUB", "ZAR", "EGP", "NGN", "KES", "BRL", "MXN",
+)
+
+/** The common currencies sorted by name. [keep] (the saved choice) is added if it is not in the list. */
+internal fun allCurrencyOptions(keep: String? = null): List<CurrencyOption> =
+    (CommonCurrencies + listOfNotNull(keep)).distinct()
+        .filter { code -> runCatching { Currency.getInstance(code) }.isSuccess }
+        .map { currencyOption(it) }
         .sortedBy { it.name.lowercase(Locale.getDefault()) }

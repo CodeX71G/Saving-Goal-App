@@ -46,10 +46,9 @@
         <item quantity="other">%1$d days left</item>
     </plurals>
     <!-- New goal sheet -->
-    <string name="newgoal_name">Name</string>
-    <string name="newgoal_name_hint">Your Goal Name</string>
-    <string name="newgoal_target_hint">Target Amount</string>
-    <string name="newgoal_target">Target</string>
+    <string name="newgoal_name">Goal Name</string>
+    <string name="newgoal_note">Note</string>
+    <string name="newgoal_target">Goal Amount</string>
     <string name="newgoal_starts">Starts</string>
     <string name="newgoal_ends">Ends</string>
     <string name="newgoal_days">Days</string>
@@ -122,6 +121,10 @@
     <string name="insights_saved">Saved</string>
     <string name="insights_by_goal">By goal</string>
     <string name="insights_range_months">%1$d months</string>
+    <string name="insights_range_one">1 month</string>
+    <string name="insights_range_custom">Custom…</string>
+    <string name="insights_range_custom_title">Number of months</string>
+    <string name="insights_range_unit">months</string>
     <!-- Calendar -->
     <string name="calendar_previous_month">Previous month</string>
     <string name="calendar_next_month">Next month</string>

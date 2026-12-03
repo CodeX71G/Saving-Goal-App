@@ -57,3 +57,10 @@ Last updated: 2026-12-02
 - New Goal: placeholder "Your Goal Name"/"Target Amount", ১২টা রং।
 - Add Money: note সবসময় খোলা, coin sound (res/raw), coin সংখ্যা পরিমাণ অনুযায়ী, withdraw-এ coin বেরিয়ে যায়।
 - Detail বাটন: Add সবুজ, Withdraw লাল (জারের রঙ মেশানো), Add Money সেভ বাটনও একই।
+
+## বাগ ফিক্স ২ (২০২৬-১২-০৩)
+- DB v2 (migration 1→2): goals-এ note ও sortOrder। নতুন গোল সবার উপরে, লং-প্রেস করে টেনে সাজানো যায়।
+- New Goal: লেবেল "Goal Name"/"Goal Amount", ঐচ্ছিক Note ঘর।
+- History: Add সবুজ, Withdraw লাল। বটম বারের + বৃত্তে গাঢ় সবুজ রিং।
+- Currency তালিকা ৩৯টা প্রচলিত। Insights: compact অ্যামাউন্ট, রেঞ্জ 1/3/6/12/Custom, ৬ মাসের বেশি হলে পাশে স্ক্রল।
+- জারের coin গোনা হয় পুরো coin হিসেবে (ছোট অ্যামাউন্টেও অন্তত ১টা বাড়ে)। Sound নিজে synthesize (CC0 সাইট এখান থেকে খোলে না): coin_drop, coin_ching, money_out।

@@ -101,6 +101,10 @@ fun AnimatedJar(
                         sounds?.coin()
                     }
                 }
+                launch {
+                    delay((DROP_MILLIS * (FALL_PART + COIN_GAP * (n - 1))).toLong() + 120L)
+                    sounds?.ching()
+                }
             }
         } else if (withdrawn && fill < shownFill.value) {
             val n = coinsFor(shownFill.value - fill)
@@ -147,7 +151,7 @@ private const val EASE_MILLIS = 450
 private const val LEAVE_MILLIS = 700
 
 /** Coins shown for a change of [change] (share of the jar): 1 for a tiny one, up to 6. */
-private fun coinsFor(change: Float): Int = (1 + (change * 30f).toInt()).coerceIn(1, 6)
+private fun coinsFor(change: Float): Int = (1 + (change * 40f).toInt()).coerceIn(1, 6)
 
 /** True when the user turned system animations off (Developer options or accessibility). */
 @Composable

@@ -23,9 +23,15 @@ class MoneySounds(context: Context) {
         .build()
     private val coinId = pool.load(context, R.raw.coin_drop, 1)
     private val outId = pool.load(context, R.raw.money_out, 1)
+    private val chingId = pool.load(context, R.raw.coin_ching, 1)
 
     fun coin() {
         pool.play(coinId, 1f, 1f, 1, 0, 1f)
+    }
+
+    /** Register "cha-ching" once the last coin has landed. */
+    fun ching() {
+        pool.play(chingId, 0.9f, 0.9f, 1, 0, 1f)
     }
 
     fun moneyOut() {

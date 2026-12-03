@@ -505,7 +505,7 @@ private fun MiniPage(page: Color, ink: Color, blockAlpha: Float, modifier: Modif
 
 @Composable
 private fun CurrencyList(selectedCode: String, onPick: (String) -> Unit) {
-    val options = remember { allCurrencyOptions() }
+    val options = remember(selectedCode) { allCurrencyOptions(selectedCode) }
     Text(
         text = stringResource(R.string.settings_currency),
         style = MaterialTheme.typography.headlineSmall,

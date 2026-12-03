@@ -539,9 +539,15 @@ private fun HistoryCard(state: DetailUiState) {
 private fun EntryRow(entry: DetailEntryUi, tint: JarTintKey) {
     val colors = GoalTheme.colors
     val jarTint = colors.tint(tint)
-    val badgeBackground = if (entry.isDeposit) jarTint.background else colors.key
-    val badgeIcon = if (entry.isDeposit) jarTint.ink else colors.mute
-    val amountColor = if (entry.isDeposit) jarTint.ink else MaterialTheme.colorScheme.onBackground
+    // Money in is always green, money out always red, whatever the jar colour is.
+    val signal = if (entry.isDeposit) {
+        com.practice.goaltracker.ui.theme.MoneyColors.signalGreen(colors.isDark)
+    } else {
+        com.practice.goaltracker.ui.theme.MoneyColors.signalRed(colors.isDark)
+    }
+    val badgeBackground = signal.copy(alpha = 0.16f)
+    val badgeIcon = signal
+    val amountColor = signal
     Row(
         Modifier
             .fillMaxWidth()

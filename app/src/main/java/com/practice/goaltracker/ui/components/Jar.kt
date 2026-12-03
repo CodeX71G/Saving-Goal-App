@@ -281,25 +281,36 @@ internal const val FALL_PART = 0.5f
 /** Delay between coins, as a share of one coin's drop, when several coins fall. */
 internal const val COIN_GAP = 0.22f
 
-/** Rows of loose coins, each row offset from the one below, the top row a little ragged. */
+/**
+ * Loose coins in rows, each row offset from the one below. The pile is counted in whole coins:
+ * the jar holds [capacity] coins when full, and any saved amount above zero shows at least one
+ * coin, so a small deposit always makes the pile visibly bigger.
+ */
 private fun DrawScope.drawCoins(iw: Float, ih: Float, fill: Float, gold: GoldCoinColors) {
     if (fill <= 0f) return
     val cw = max(10f, iw * 0.34f)
     val ch = cw * 0.40f
     val t = max(1.5f, ch * 0.32f)
     val step = ch * 0.55f + t * 0.6f
-    val fillH = ih * fill
-    val rows = max(1, ((fillH - ch - t) / step).toInt() + 1)
+    val rowsFull = max(1, ((ih - ch - t) / step).toInt() + 1)
     val columns = (iw / cw).toInt() + 2
-    for (r in 0 until rows) {
+
+    // All places a coin can sit, bottom row first, left to right.
+    val xs = ArrayList<Float>()
+    val ys = ArrayList<Float>()
+    for (r in 0 until rowsFull) {
         val off = (if (r % 2 == 1) cw * 0.5f else 0f) - cw * 0.3f
         for (c in 0 until columns) {
             val x = off + c * cw * 0.86f + ((c * 5 + r * 11) % 7 - 3) * cw * 0.03f
             if (x > iw - cw * 0.3f) continue
-            if (r == rows - 1 && rows > 1 && (c + r) % 3 == 0) continue
-            val y = r * step + ((c * 7 + r * 3) % 5 - 2) * ch * 0.06f
-            drawCoin(x, ih - y - ch, cw, ch, t, gold)
+            xs.add(x)
+            ys.add(r * step + ((c * 7 + r * 3) % 5 - 2) * ch * 0.06f)
         }
+    }
+    val capacity = xs.size
+    val count = kotlin.math.ceil(fill.coerceIn(0f, 1f) * capacity).toInt().coerceIn(1, capacity)
+    for (i in 0 until count) {
+        drawCoin(xs[i], ih - ys[i] - ch, cw, ch, t, gold)
     }
 }
 
