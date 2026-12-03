@@ -134,7 +134,7 @@ fun NewGoalSheetContent(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = state.currencySymbol,
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp),
                         color = GoalTheme.colors.mute,
                         modifier = Modifier.padding(end = 6.dp),
                     )
@@ -178,7 +178,7 @@ fun NewGoalSheetContent(
                     if (end != null) {
                         Text(
                             text = stringResource(R.string.newgoal_ends_on, shortDate(end)),
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
                             color = GoalTheme.colors.mute,
                             modifier = Modifier.padding(end = 12.dp),
                         )
@@ -191,11 +191,11 @@ fun NewGoalSheetContent(
                             imeAction = ImeAction.Done,
                         ),
                         endAligned = true,
-                        modifier = Modifier.width(48.dp).focusRequester(daysFocus),
+                        modifier = Modifier.width(52.dp).focusRequester(daysFocus),
                     )
                     Text(
                         text = stringResource(R.string.newgoal_days_unit),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp),
                         color = GoalTheme.colors.mute,
                         modifier = Modifier.padding(start = 6.dp),
                     )
@@ -355,8 +355,9 @@ private fun StackedRow(label: String, isError: Boolean, onClick: (() -> Unit)?, 
     Column(Modifier.fillMaxWidth().then(click).padding(horizontal = 16.dp, vertical = 12.dp)) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
             color = if (isError) MaterialTheme.colorScheme.error else GoalTheme.colors.mute,
+            modifier = Modifier.padding(bottom = 2.dp),
         )
         content()
     }
@@ -368,14 +369,14 @@ private fun LineRow(label: String, isError: Boolean, onClick: () -> Unit, value:
     Row(
         Modifier
             .fillMaxWidth()
-            .height(52.dp)
+            .height(60.dp)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, fontWeight = FontWeight.Medium),
             color = if (isError) MaterialTheme.colorScheme.error else GoalTheme.colors.mute,
             modifier = Modifier.weight(1f),
         )
@@ -387,12 +388,12 @@ private fun LineRow(label: String, isError: Boolean, onClick: () -> Unit, value:
 private fun ValueText(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.titleSmall,
+        style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp),
         color = MaterialTheme.colorScheme.onBackground,
         modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(GoalTheme.colors.key)
-            .padding(horizontal = 12.dp, vertical = 7.dp),
+            .padding(horizontal = 14.dp, vertical = 9.dp),
     )
 }
 
@@ -410,7 +411,7 @@ private fun TextValue(
         value = value,
         onValueChange = onValueChange,
         singleLine = true,
-        textStyle = (if (large) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleMedium).copy(
+        textStyle = (if (large) MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp) else MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp)).copy(
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = if (endAligned) androidx.compose.ui.text.style.TextAlign.End else androidx.compose.ui.text.style.TextAlign.Unspecified,
         ),
