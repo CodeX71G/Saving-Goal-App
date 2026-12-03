@@ -97,7 +97,7 @@ fun NewGoalSheetContent(
             .navigationBarsPadding()
             .imePadding()
             .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         SheetHeader(state, onBack)
         Column(
@@ -112,44 +112,45 @@ fun NewGoalSheetContent(
 
         // What the goal is: name and amount.
         Group {
-            StackedRow(
+            FieldLine(
                 label = if (state.nameError) stringResource(R.string.newgoal_error_name) else stringResource(R.string.newgoal_name),
                 isError = state.nameError,
                 onClick = { nameFocus.requestFocus() },
             ) {
                 TextValue(
                     value = state.name,
-                    large = true,
+                    endAligned = true,
                     onValueChange = onNameChange,
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Words,
                         imeAction = ImeAction.Next,
                     ),
-                    modifier = Modifier.fillMaxWidth().focusRequester(nameFocus),
+                    modifier = Modifier.weight(1f).focusRequester(nameFocus),
                 )
             }
             GroupDivider()
-            StackedRow(
+            FieldLine(
                 label = if (state.targetError) stringResource(R.string.newgoal_error_target) else stringResource(R.string.newgoal_target),
                 isError = state.targetError,
                 onClick = { targetFocus.requestFocus() },
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                run {
+                    Spacer(Modifier.weight(1f))
                     Text(
                         text = state.currencySymbol,
-                        style = MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp),
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp),
                         color = GoalTheme.colors.mute,
                         modifier = Modifier.padding(end = 6.dp),
                     )
                     TextValue(
                         value = state.target,
-                        large = true,
+                        endAligned = true,
                         onValueChange = onTargetChange,
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Decimal,
                             imeAction = ImeAction.Done,
                         ),
-                        modifier = Modifier.weight(1f).focusRequester(targetFocus),
+                        modifier = Modifier.width(140.dp).focusRequester(targetFocus),
                     )
                 }
             }
@@ -163,7 +164,7 @@ fun NewGoalSheetContent(
                 onClick = { pickerFor = DateField.Start },
             ) { ValueText(shortDate(state.startDate)) }
             GroupDivider()
-            Box(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) { ModeSwitch(state.mode, onModeChange) }
+            Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) { ModeSwitch(state.mode, onModeChange) }
             GroupDivider()
             when (state.mode) {
                 EndMode.ByDate -> LineRow(
@@ -208,19 +209,20 @@ fun NewGoalSheetContent(
 
         // Why: an optional note.
         Group {
-            StackedRow(
+            FieldLine(
                 label = stringResource(R.string.newgoal_note),
                 isError = false,
                 onClick = { noteFocus.requestFocus() },
             ) {
                 TextValue(
                     value = state.note,
+                    endAligned = true,
                     onValueChange = onNoteChange,
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Sentences,
                         imeAction = ImeAction.Done,
                     ),
-                    modifier = Modifier.fillMaxWidth().focusRequester(noteFocus),
+                    modifier = Modifier.weight(1f).focusRequester(noteFocus),
                 )
             }
         }
@@ -228,8 +230,8 @@ fun NewGoalSheetContent(
         // The jar colour.
         Group {
             StackedRow(label = stringResource(R.string.newgoal_colour), isError = false, onClick = null) {
-                Spacer(Modifier.height(10.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Spacer(Modifier.height(4.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
                     JarTintKey.entries.chunked(6).forEach { rowKeys ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             rowKeys.forEach { key ->
@@ -273,7 +275,7 @@ private fun SheetHeader(state: NewGoalUiState, onBack: () -> Unit) {
     ) {
         Box(
             Modifier
-                .size(44.dp)
+                .size(40.dp)
                 .clip(CircleShape)
                 .background(GoalTheme.colors.card)
                 .clickable(role = Role.Button, onClick = onBack),
@@ -288,12 +290,12 @@ private fun SheetHeader(state: NewGoalUiState, onBack: () -> Unit) {
         }
         Box(
             Modifier
-                .size(width = 58.dp, height = 66.dp)
+                .size(width = 48.dp, height = 56.dp)
                 .clip(RoundedCornerShape(16.dp))
                 .background(tint.background),
             contentAlignment = Alignment.Center,
         ) {
-            Jar(fill = 0f, tint = state.tint, width = 36.dp, bodyHeight = 38.dp)
+            Jar(fill = 0f, tint = state.tint, width = 30.dp, bodyHeight = 32.dp)
         }
         Column(Modifier.weight(1f)) {
             Text(
@@ -357,12 +359,29 @@ private fun GroupDivider() {
 @Composable
 private fun StackedRow(label: String, isError: Boolean, onClick: (() -> Unit)?, content: @Composable ColumnScope.() -> Unit) {
     val click = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
-    Column(Modifier.fillMaxWidth().then(click).padding(horizontal = 16.dp, vertical = 12.dp)) {
+    Column(Modifier.fillMaxWidth().then(click).padding(horizontal = 16.dp, vertical = 10.dp)) {
         Text(
             text = label,
             style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
             color = if (isError) MaterialTheme.colorScheme.error else GoalTheme.colors.mute,
             modifier = Modifier.padding(bottom = 2.dp),
+        )
+        content()
+    }
+}
+
+/** One compact line: label on the left, the typed value on the right. */
+@Composable
+private fun FieldLine(label: String, isError: Boolean, onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().height(52.dp).clickable(onClick = onClick).padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, fontWeight = FontWeight.Medium),
+            color = if (isError) MaterialTheme.colorScheme.error else GoalTheme.colors.mute,
+            modifier = Modifier.padding(end = 12.dp),
         )
         content()
     }
@@ -374,7 +393,7 @@ private fun LineRow(label: String, isError: Boolean, onClick: () -> Unit, value:
     Row(
         Modifier
             .fillMaxWidth()
-            .height(54.dp)
+            .height(50.dp)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -443,7 +462,7 @@ private fun ModeSwitch(mode: EndMode, onModeChange: (EndMode) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .height(42.dp)
+            .height(40.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(GoalTheme.colors.key)
             .padding(4.dp),
@@ -504,14 +523,14 @@ private fun TintDot(key: JarTintKey, selected: Boolean, onClick: () -> Unit) {
     }
     Box(
         Modifier
-            .size(48.dp)
+            .size(44.dp)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .semantics { contentDescription = name },
         contentAlignment = Alignment.Center,
     ) {
         Box(
             Modifier
-                .size(42.dp)
+                .size(38.dp)
                 .then(if (selected) Modifier.border(2.dp, MaterialTheme.colorScheme.onBackground, CircleShape) else Modifier)
                 .padding(if (selected) 4.dp else 3.dp)
                 .clip(CircleShape)
@@ -525,7 +544,7 @@ private fun CreateButton(enabled: Boolean, isEditing: Boolean, onClick: () -> Un
     Box(
         Modifier
             .fillMaxWidth()
-            .height(56.dp)
+            .height(52.dp)
             .clip(PillShape)
             .background(MaterialTheme.colorScheme.primary)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
