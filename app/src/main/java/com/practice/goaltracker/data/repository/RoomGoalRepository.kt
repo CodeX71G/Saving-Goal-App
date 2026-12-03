@@ -133,6 +133,22 @@ class RoomGoalRepository(
         }
     }
 
+    override suspend fun updateEntry(id: String, amountMinor: Long, note: String?) {
+        require(amountMinor != 0L) { "Amount must not be zero" }
+        database.withTransaction {
+            val entry = entryDao.getById(id) ?: return@withTransaction
+            val time = now()
+            entryDao.upsert(
+                entry.copy(
+                    amountMinor = amountMinor,
+                    note = note?.trim()?.takeIf { it.isNotEmpty() },
+                    updatedAt = time,
+                ),
+            )
+            syncCompletion(entry.goalId, time)
+        }
+    }
+
     override suspend fun deleteEntry(id: String) = setEntryDeleted(id, deleted = true)
 
     override suspend fun restoreEntry(id: String) = setEntryDeleted(id, deleted = false)

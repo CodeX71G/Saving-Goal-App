@@ -61,6 +61,9 @@ interface GoalRepository {
     suspend fun addEntry(goalId: String, amountMinor: Long, date: LocalDate, note: String?): AddEntryResult
 
     /** Soft delete. [restoreEntry] undoes it. */
+    /** Changes the amount (signed) and note of an entry. */
+    suspend fun updateEntry(id: String, amountMinor: Long, note: String?)
+
     suspend fun deleteEntry(id: String)
 
     suspend fun restoreEntry(id: String)

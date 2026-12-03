@@ -88,6 +88,7 @@ fun DetailScreen(
     onAddMoney: (Goal) -> Unit,
     onWithdraw: (Goal) -> Unit,
     onSaveAgain: (Goal) -> Unit,
+    onEntryDeleted: (entryId: String) -> Unit = {},
     modifier: Modifier = Modifier,
     animationsPaused: Boolean = false,
 ) {
@@ -114,6 +115,8 @@ fun DetailScreen(
         onSaveAgain = { state.goal?.let(onSaveAgain) },
         onTogglePin = viewModel::togglePin,
         onToggleArchive = viewModel::toggleArchive,
+        onEditEntry = viewModel::editEntry,
+        onDeleteEntry = { id -> viewModel.deleteEntry(id) { onEntryDeleted(id) } },
         modifier = modifier,
         animationsPaused = animationsPaused,
     )
@@ -132,8 +135,25 @@ fun DetailContent(
     onSaveAgain: () -> Unit = {},
     onTogglePin: () -> Unit = {},
     onToggleArchive: () -> Unit = {},
+    onEditEntry: (id: String, amount: String, note: String) -> Unit = { _, _, _ -> },
+    onDeleteEntry: (id: String) -> Unit = {},
     animationsPaused: Boolean = false,
 ) {
+    var editing by remember { mutableStateOf<DetailEntryUi?>(null) }
+    editing?.let { entry ->
+        EditEntryDialog(
+            entry = entry,
+            onDismiss = { editing = null },
+            onSave = { amount, note ->
+                onEditEntry(entry.id, amount, note)
+                editing = null
+            },
+            onDelete = {
+                onDeleteEntry(entry.id)
+                editing = null
+            },
+        )
+    }
     val colors = GoalTheme.colors
     val sage = colors.sage.background
     val sand = colors.sand.background
@@ -181,7 +201,7 @@ fun DetailContent(
                     }
                     if (state.entries.isNotEmpty()) {
                         HistoryHeader(state.entries.size)
-                        HistoryCard(state)
+                        HistoryCard(state, onEntryClick = { editing = it })
                     }
                     // Room for the buttons that float over the bottom of the list.
                     Spacer(Modifier.height(130.dp))
@@ -583,7 +603,58 @@ private fun HistoryHeader(count: Int) {
 }
 
 @Composable
-private fun HistoryCard(state: DetailUiState) {
+private fun EditEntryDialog(
+    entry: DetailEntryUi,
+    onDismiss: () -> Unit,
+    onSave: (amount: String, note: String) -> Unit,
+    onDelete: () -> Unit,
+) {
+    var amount by remember(entry.id) { mutableStateOf(entry.plainAmount) }
+    var note by remember(entry.id) { mutableStateOf(entry.note.orEmpty()) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = GoalTheme.colors.card,
+        title = { Text(stringResource(R.string.detail_entry_edit)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                androidx.compose.material3.OutlinedTextField(
+                    value = amount,
+                    onValueChange = { amount = it.filter { c -> c.isDigit() || c == '.' } },
+                    label = { Text(stringResource(R.string.detail_entry_amount)) },
+                    singleLine = true,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal,
+                    ),
+                )
+                androidx.compose.material3.OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it },
+                    label = { Text(stringResource(R.string.addmoney_note)) },
+                    singleLine = true,
+                )
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = { onSave(amount, note) }) {
+                Text(stringResource(R.string.newgoal_save))
+            }
+        },
+        dismissButton = {
+            Row {
+                androidx.compose.material3.TextButton(onClick = onDelete) {
+                    Text(
+                        stringResource(R.string.addmoney_delete),
+                        color = com.practice.goaltracker.ui.theme.MoneyColors.signalRed(GoalTheme.colors.isDark),
+                    )
+                }
+                androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+            }
+        },
+    )
+}
+
+@Composable
+private fun HistoryCard(state: DetailUiState, onEntryClick: (DetailEntryUi) -> Unit) {
     val colors = GoalTheme.colors
     Column(
         Modifier
@@ -601,13 +672,13 @@ private fun HistoryCard(state: DetailUiState) {
                         .background(colors.line),
                 )
             }
-            EntryRow(entry, state.tint)
+            EntryRow(entry, state.tint, onClick = { onEntryClick(entry) })
         }
     }
 }
 
 @Composable
-private fun EntryRow(entry: DetailEntryUi, tint: JarTintKey) {
+private fun EntryRow(entry: DetailEntryUi, tint: JarTintKey, onClick: () -> Unit) {
     val colors = GoalTheme.colors
     val jarTint = colors.tint(tint)
     // Money in is always green, money out always red, whatever the jar colour is.
@@ -622,6 +693,7 @@ private fun EntryRow(entry: DetailEntryUi, tint: JarTintKey) {
     Row(
         Modifier
             .fillMaxWidth()
+            .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -691,9 +763,8 @@ private fun BoxScope.BottomActions(tint: JarTintKey, onWithdraw: () -> Unit, onA
             ActionButton(
                 label = stringResource(R.string.detail_withdraw),
                 icon = R.drawable.ic_remove,
-                // Soft red on the jar's own background colour
-                container = androidx.compose.ui.graphics.lerp(jar.background, red, 0.16f),
-                content = red,
+                container = red,
+                content = Color.White,
                 onClick = onWithdraw,
             )
             ActionButton(

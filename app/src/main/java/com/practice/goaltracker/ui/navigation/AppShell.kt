@@ -175,6 +175,24 @@ fun AppShell() {
                             }
                         }
                     },
+                    onEntryDeleted = { entryId ->
+                        scope.launch {
+                            snackbarHostState.currentSnackbarData?.dismiss()
+                            val timer = launch {
+                                kotlinx.coroutines.delay(2_500)
+                                snackbarHostState.currentSnackbarData?.dismiss()
+                            }
+                            val result = snackbarHostState.showSnackbar(
+                                message = app.getString(R.string.detail_entry_deleted),
+                                actionLabel = app.getString(R.string.detail_undo),
+                                duration = SnackbarDuration.Indefinite,
+                            )
+                            timer.cancel()
+                            if (result == SnackbarResult.ActionPerformed) {
+                                app.container.goalRepository.restoreEntry(entryId)
+                            }
+                        }
+                    },
                     onAddMoney = { goal ->
                         addMoneyViewModel.open(goal, MoneyMode.Add)
                         showAddMoney = true

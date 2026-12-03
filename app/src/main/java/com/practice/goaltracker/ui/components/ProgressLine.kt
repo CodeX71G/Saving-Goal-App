@@ -35,9 +35,10 @@ fun ProgressLine(
         if (filled > 0f) {
             drawRoundRect(fillColor, Offset(0f, trackTop), Size(filled, trackHeight), radius)
         }
-        if (todayFraction != null) {
+        // The tick sits at the head of the filled part: where the saved money has reached.
+        if (todayFraction != null && filled > 0f) {
             val markerWidth = 2.dp.toPx()
-            val x = (size.width * todayFraction.coerceIn(0f, 1f) - markerWidth / 2f)
+            val x = (filled - markerWidth / 2f)
                 .coerceIn(0f, size.width - markerWidth)
             drawRoundRect(
                 markerColor,

@@ -42,6 +42,8 @@ data class DetailEntryUi(
     val isDeposit: Boolean,
     val dateLabel: String,
     val amountText: String,
+    /** Amount without the sign or grouping, for the edit box. */
+    val plainAmount: String = "",
 )
 
 /**
@@ -62,6 +64,7 @@ data class DetailUiState(
     val savedText: String = "",
     val targetText: String = "",
     val leftText: String = "",
+    val currencyCode: String = "USD",
     val rates: DetailRates? = null,
     /** Done view: days from start to reaching the target, deposits made, start date text. */
     val daysTaken: Int = 0,
@@ -97,6 +100,23 @@ class DetailViewModel(
         SharingStarted.WhileSubscribed(5_000),
         runCatching { kotlinx.coroutines.runBlocking { stateFlow.first() } }.getOrDefault(DetailUiState()),
     )
+
+    /** Saves a corrected amount and note on an entry. Deposits stay deposits, withdrawals stay withdrawals. */
+    fun editEntry(id: String, amountText: String, note: String) {
+        val state = uiState.value
+        val entry = state.entries.firstOrNull { it.id == id } ?: return
+        val minor = com.practice.goaltracker.domain.MoneyFormat.parseToMinor(amountText, state.currencyCode) ?: return
+        if (minor <= 0L) return
+        viewModelScope.launch { goals.updateEntry(id, if (entry.isDeposit) minor else -minor, note) }
+    }
+
+    /** Soft delete; [onDone] lets the screen offer Undo. */
+    fun deleteEntry(id: String, onDone: () -> Unit) {
+        viewModelScope.launch {
+            goals.deleteEntry(id)
+            onDone()
+        }
+    }
 
     fun togglePin() {
         val goal = uiState.value.goal ?: return
@@ -144,6 +164,7 @@ private fun buildState(
         reachedLabel = goal.completedAt?.let(::reachedDate).orEmpty(),
         savedText = money(goal.savedMinor, currencyCode),
         targetText = money(goal.targetMinor, currencyCode),
+        currencyCode = currencyCode,
         leftText = money((goal.targetMinor - goal.savedMinor).coerceAtLeast(0L), currencyCode),
         rates = ratesOf(goal, progress, currencyCode),
         daysTaken = completedOn?.let { ChronoUnit.DAYS.between(goal.startDate, it).toInt().coerceAtLeast(0) } ?: 0,
@@ -176,6 +197,8 @@ private fun Entry.toUi(currencyCode: String, today: LocalDate): DetailEntryUi {
     return DetailEntryUi(
         id = id,
         note = note?.trim()?.takeIf { it.isNotEmpty() },
+        plainAmount = java.math.BigDecimal.valueOf(Math.abs(amountMinor), com.practice.goaltracker.domain.MoneyFormat.fractionDigits(currencyCode))
+            .stripTrailingZeros().toPlainString(),
         isDeposit = deposit,
         dateLabel = date.format(DateTimeFormatter.ofPattern(pattern, Locale.getDefault())),
         amountText = sign + money(Math.abs(amountMinor), currencyCode),
