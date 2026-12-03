@@ -125,13 +125,7 @@ fun GoalRow(
                 }
             }
             if (!row.isCompleted) {
-                Spacer(Modifier.height(7.dp))
-                ProgressLine(
-                    fraction = row.fill,
-                    todayFraction = row.todayFraction,
-                    fillColor = tint.ink,
-                )
-                Spacer(Modifier.height(3.dp))
+                Spacer(Modifier.height(4.dp))
                 Text(
                     text = row.statusText.ifEmpty {
                         stringResource(
