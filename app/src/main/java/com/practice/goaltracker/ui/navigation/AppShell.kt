@@ -124,8 +124,8 @@ fun AppShell() {
             navController = navController,
             startDestination = GoalsRoute,
             modifier = Modifier,
-            enterTransition = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(140)) },
-            exitTransition = { ExitTransition.None },
+            enterTransition = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220, delayMillis = 40)) },
+            exitTransition = { androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(100)) },
         ) {
             composable<GoalsRoute> {
                 HomeScreen(

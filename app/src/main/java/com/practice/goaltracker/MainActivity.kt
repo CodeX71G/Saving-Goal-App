@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import com.practice.goaltracker.ui.lock.LockScreen
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -60,10 +61,25 @@ class MainActivity : ComponentActivity() {
             val lockOn by remember { settings.settings.map { it.appLockEnabled as Boolean? } }
                 .collectAsStateWithLifecycle(initialValue = null)
             GoalTrackerTheme(darkTheme = darkTheme) {
-                when {
-                    lockOn == null -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-                    lockOn == true && !unlocked -> LockScreen(onUnlocked = { unlocked = true })
-                    else -> AppShell()
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                    // The app is built underneath the lock page, so unlocking only fades the
+                    // lock away and shows a screen that is already drawn (no jump).
+                    if (lockOn != null) AppShell()
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = lockOn == true && !unlocked,
+                        enter = androidx.compose.animation.EnterTransition.None,
+                        exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(220)),
+                    ) {
+                        // Opaque, and it swallows touches meant for the app below.
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .background(MaterialTheme.colorScheme.background)
+                                .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } },
+                        ) {
+                            LockScreen(onUnlocked = { unlocked = true })
+                        }
+                    }
                 }
             }
         }
