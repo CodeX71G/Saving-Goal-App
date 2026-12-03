@@ -70,7 +70,12 @@
     <string name="action_cancel">Cancel</string>
     <string name="action_delete">Delete</string>
     <string name="delete_confirm_title">Delete this goal?</string>
-    <string name="delete_confirm_text">“%1$s” and everything saved in it will be removed. You can undo right after.</string>
+    <string name="delete_confirm_text">“%1$s” and everything saved in it will be removed.</string>
+    <string name="archive_confirm_title">Archive this goal?</string>
+    <string name="archive_confirm_text">“%1$s” moves to Archived. You can bring it back any time.</string>
+    <string name="unarchive_confirm_title">Bring this goal back?</string>
+    <string name="unarchive_confirm_text">“%1$s” goes back to your active goals.</string>
+    <string name="action_keep">Keep</string>
     <string name="home_unarchived">Unarchived %1$s</string>
     <!-- Goal detail -->
     <string name="detail_back">Back</string>

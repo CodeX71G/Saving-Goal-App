@@ -134,15 +134,16 @@ fun HomeContent(
     onArchiveGoal: (GoalRowUi) -> Unit = {},
 ) {
     val colors = GoalTheme.colors
-    var pendingDelete by remember { mutableStateOf<GoalRowUi?>(null) }
-    pendingDelete?.let { row ->
-        com.practice.goaltracker.ui.components.ConfirmDeleteDialog(
+    var pending by remember { mutableStateOf<Pair<com.practice.goaltracker.ui.components.ConfirmKind, GoalRowUi>?>(null) }
+    pending?.let { (kind, row) ->
+        com.practice.goaltracker.ui.components.ConfirmGoalDialog(
+            kind = kind,
             name = row.name,
             onConfirm = {
-                pendingDelete = null
-                onDeleteGoal(row)
+                pending = null
+                if (kind == com.practice.goaltracker.ui.components.ConfirmKind.Delete) onDeleteGoal(row) else onArchiveGoal(row)
             },
-            onDismiss = { pendingDelete = null },
+            onDismiss = { pending = null },
         )
     }
     // Dark mode: the washes use the stronger fill colours, the soft ones vanish on a dark page.
@@ -216,8 +217,15 @@ fun HomeContent(
                             onGoalClick = onGoalClick,
                             onReorder = onReorder,
                             onQuickAdd = onQuickAdd,
-                            onSwipeDelete = { pendingDelete = it },
-                            onSwipeArchive = onArchiveGoal,
+                            onSwipeDelete = { pending = com.practice.goaltracker.ui.components.ConfirmKind.Delete to it },
+                            onSwipeArchive = {
+                                val kind = if (state.tab == HomeTab.Archived) {
+                                    com.practice.goaltracker.ui.components.ConfirmKind.Unarchive
+                                } else {
+                                    com.practice.goaltracker.ui.components.ConfirmKind.Archive
+                                }
+                                pending = kind to it
+                            },
                             archiveLabel = stringResource(if (state.tab == HomeTab.Archived) R.string.detail_unarchive else R.string.detail_archive),
                             scroll = scroll,
                             viewport = viewport,

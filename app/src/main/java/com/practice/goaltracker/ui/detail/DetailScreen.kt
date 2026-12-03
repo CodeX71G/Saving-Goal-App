@@ -102,15 +102,29 @@ fun DetailScreen(
     )
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var confirmDelete by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var confirmArchive by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     if (confirmDelete) {
         val goal = state.goal
-        com.practice.goaltracker.ui.components.ConfirmDeleteDialog(
+        com.practice.goaltracker.ui.components.ConfirmGoalDialog(
+            kind = com.practice.goaltracker.ui.components.ConfirmKind.Delete,
             name = goal?.name.orEmpty(),
             onConfirm = {
                 confirmDelete = false
                 if (goal != null) viewModel.delete { onDeleted(goal.id, goal.name, false) }
             },
             onDismiss = { confirmDelete = false },
+        )
+    }
+    if (confirmArchive) {
+        val goal = state.goal
+        com.practice.goaltracker.ui.components.ConfirmGoalDialog(
+            kind = if (goal?.archived == true) com.practice.goaltracker.ui.components.ConfirmKind.Unarchive else com.practice.goaltracker.ui.components.ConfirmKind.Archive,
+            name = goal?.name.orEmpty(),
+            onConfirm = {
+                confirmArchive = false
+                viewModel.toggleArchive()
+            },
+            onDismiss = { confirmArchive = false },
         )
     }
     DetailContent(
@@ -120,13 +134,10 @@ fun DetailScreen(
         onDelete = { confirmDelete = true },
         onAddMoney = { state.goal?.let(onAddMoney) },
         onWithdraw = { state.goal?.let(onWithdraw) },
-        onArchive = {
-            val goal = state.goal
-            if (goal != null) viewModel.delete { onDeleted(goal.id, goal.name, true) }
-        },
+        onArchive = { confirmArchive = true },
         onSaveAgain = { state.goal?.let(onSaveAgain) },
         onTogglePin = viewModel::togglePin,
-        onToggleArchive = viewModel::toggleArchive,
+        onToggleArchive = { confirmArchive = true },
         onEditEntry = viewModel::editEntry,
         onDeleteEntry = { id -> viewModel.deleteEntry(id) { onEntryDeleted(id) } },
         modifier = modifier,
