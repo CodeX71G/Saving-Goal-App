@@ -178,7 +178,7 @@ fun DetailContent(
             if (state.isCompleted) {
                 DoneActions(onArchive = onArchive, onSaveAgain = onSaveAgain)
             } else {
-                BottomActions(onWithdraw = onWithdraw, onAddMoney = onAddMoney)
+                BottomActions(tint = state.tint, onWithdraw = onWithdraw, onAddMoney = onAddMoney)
             }
         }
     }
@@ -590,8 +590,12 @@ private fun EntryRow(entry: DetailEntryUi, tint: JarTintKey) {
 
 /** Withdraw and Add money, floating over a fade at the bottom. Both open in step 11. */
 @Composable
-private fun BoxScope.BottomActions(onWithdraw: () -> Unit, onAddMoney: () -> Unit) {
+private fun BoxScope.BottomActions(tint: JarTintKey, onWithdraw: () -> Unit, onAddMoney: () -> Unit) {
     val background = MaterialTheme.colorScheme.background
+    val jar = GoalTheme.colors.tint(tint)
+    val dark = GoalTheme.colors.isDark
+    val green = com.practice.goaltracker.ui.theme.MoneyColors.add(jar, dark)
+    val red = com.practice.goaltracker.ui.theme.MoneyColors.out(jar, dark)
     Box(
         Modifier
             .align(Alignment.BottomCenter)
@@ -610,15 +614,16 @@ private fun BoxScope.BottomActions(onWithdraw: () -> Unit, onAddMoney: () -> Uni
             ActionButton(
                 label = stringResource(R.string.detail_withdraw),
                 icon = R.drawable.ic_remove,
-                container = GoalTheme.colors.card,
-                content = MaterialTheme.colorScheme.onBackground,
+                // Soft red on the jar's own background colour
+                container = androidx.compose.ui.graphics.lerp(jar.background, red, 0.16f),
+                content = red,
                 onClick = onWithdraw,
             )
             ActionButton(
                 label = stringResource(R.string.detail_add_money),
                 icon = R.drawable.ic_add,
-                container = MaterialTheme.colorScheme.primary,
-                content = MaterialTheme.colorScheme.onPrimary,
+                container = green,
+                content = Color.White,
                 onClick = onAddMoney,
             )
         }

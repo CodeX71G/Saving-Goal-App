@@ -81,7 +81,7 @@ internal fun currencyOption(code: String): CurrencyOption {
     return CurrencyOption(
         code = code,
         name = currency?.getDisplayName(Locale.getDefault()) ?: code,
-        symbol = currency?.getSymbol(Locale.getDefault()) ?: code,
+        symbol = com.practice.goaltracker.domain.MoneyFormat.symbol(code),
     )
 }
 

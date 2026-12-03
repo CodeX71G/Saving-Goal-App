@@ -1,7 +1,10 @@
 package com.practice.goaltracker.ui.settings
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
 import android.content.res.Configuration
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -96,7 +99,17 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
     var pendingAction by remember { mutableStateOf<PendingAction?>(null) }
     fun perform(action: PendingAction) {
         when (action) {
-            PendingAction.EnableReminders -> viewModel.setRemindersEnabled(true)
+            PendingAction.EnableReminders -> {
+                viewModel.setRemindersEnabled(true)
+                // Android 12+: exact alarms need the user's OK in a system page, or reminders can be late.
+                if (!app.container.reminderScheduler.canScheduleExact()) {
+                    runCatching {
+                        context.startActivity(
+                            Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}")),
+                        )
+                    }
+                }
+            }
             PendingAction.SendTest -> viewModel.sendTestReminder()
         }
     }

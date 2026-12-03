@@ -129,8 +129,7 @@ private fun Form.toUiState(currencyCode: String): NewGoalUiState {
 }
 
 private fun symbolOf(currencyCode: String): String =
-    runCatching { Currency.getInstance(currencyCode).getSymbol(Locale.getDefault()) }
-        .getOrDefault(currencyCode)
+    MoneyFormat.symbol(currencyCode)
 
 /** Target divided by the days between start and end, as "$25" (or "$0.50" for small amounts). */
 private fun perDayText(targetMinor: Long, days: Long, currencyCode: String): String? {
@@ -140,8 +139,7 @@ private fun perDayText(targetMinor: Long, days: Long, currencyCode: String): Str
         .divide(BigDecimal.valueOf(days), digits, RoundingMode.HALF_UP)
     if (perDay.signum() == 0) return null
     val shownDigits = if (perDay.compareTo(BigDecimal.ONE) >= 0) 0 else digits
-    val formatter = NumberFormat.getCurrencyInstance(Locale.getDefault())
-    runCatching { formatter.currency = Currency.getInstance(currencyCode) }
+    val formatter = MoneyFormat.currencyFormatter(currencyCode)
     formatter.minimumFractionDigits = shownDigits
     formatter.maximumFractionDigits = shownDigits
     return formatter.format(perDay)

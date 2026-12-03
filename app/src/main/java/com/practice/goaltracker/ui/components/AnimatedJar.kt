@@ -19,6 +19,8 @@ import kotlinx.coroutines.launch
 /** Plain holder read and written outside composition, so it never causes a recomposition. */
 private class JarMemo(var lastSaved: Long, var dropFrom: Float) {
     var primed = false
+    var coins = 1
+    var leaving = false
 }
 
 /**
@@ -51,6 +53,7 @@ fun AnimatedJar(
     val shownFill = remember { Animatable(fill) }
     val drop = remember { Animatable(1f) }
     val memo = remember { JarMemo(savedMinor, fill) }
+    val sounds = if (coinDrop) rememberMoneySounds() else null
 
     LaunchedEffect(fill, savedMinor, ready, paused, reduced) {
         if (!ready) {
@@ -67,22 +70,56 @@ fun AnimatedJar(
         if (paused) return@LaunchedEffect
 
         val deposited = coinDrop && savedMinor > memo.lastSaved
+        val withdrawn = coinDrop && savedMinor < memo.lastSaved
         memo.lastSaved = savedMinor
 
         if (reduced) {
             drop.snapTo(1f)
             shownFill.snapTo(fill)
         } else if (deposited && fill > shownFill.value) {
+            // More money, more coins: one coin per slice of the jar that is added, 1 to 6.
+            val n = coinsFor(fill - shownFill.value)
+            val span = 1f + COIN_GAP * (n - 1)
             memo.dropFrom = shownFill.value
+            memo.coins = n
+            memo.leaving = false
             drop.snapTo(0f)
             coroutineScope {
-                launch { drop.animateTo(1f, tween(DROP_MILLIS, easing = LinearEasing)) }
+                launch { drop.animateTo(1f, tween((DROP_MILLIS * span).toInt(), easing = LinearEasing)) }
                 launch {
-                    // The pile starts rising just as the coin touches it
+                    // The pile starts rising just as the first coin touches it
                     delay(RISE_DELAY_MILLIS)
-                    shownFill.animateTo(fill, tween(RISE_MILLIS, easing = FastOutSlowInEasing))
+                    shownFill.animateTo(
+                        fill,
+                        tween(RISE_MILLIS + (DROP_MILLIS * COIN_GAP * (n - 1)).toInt(), easing = FastOutSlowInEasing),
+                    )
+                }
+                for (k in 0 until n) {
+                    // One clink as each coin lands
+                    launch {
+                        delay((DROP_MILLIS * (FALL_PART + COIN_GAP * k)).toLong())
+                        sounds?.coin()
+                    }
                 }
             }
+        } else if (withdrawn && fill < shownFill.value) {
+            val n = coinsFor(shownFill.value - fill)
+            val span = 1f + COIN_GAP * (n - 1)
+            memo.dropFrom = shownFill.value
+            memo.coins = n
+            memo.leaving = true
+            drop.snapTo(0f)
+            coroutineScope {
+                launch { drop.animateTo(1f, tween((LEAVE_MILLIS * span).toInt(), easing = LinearEasing)) }
+                launch {
+                    shownFill.animateTo(
+                        fill,
+                        tween(RISE_MILLIS + (LEAVE_MILLIS * COIN_GAP * (n - 1)).toInt(), easing = FastOutSlowInEasing),
+                    )
+                }
+                launch { sounds?.moneyOut() }
+            }
+            memo.leaving = false
         } else {
             drop.snapTo(1f)
             shownFill.animateTo(fill, tween(EASE_MILLIS, easing = FastOutSlowInEasing))
@@ -98,6 +135,8 @@ fun AnimatedJar(
         expected = expected,
         dropProgress = { drop.value },
         dropFromFill = { memo.dropFrom },
+        coinCount = { memo.coins },
+        coinsLeaving = { memo.leaving },
     )
 }
 
@@ -105,6 +144,10 @@ private const val DROP_MILLIS = 1000
 private const val RISE_DELAY_MILLIS = 480L
 private const val RISE_MILLIS = 560
 private const val EASE_MILLIS = 450
+private const val LEAVE_MILLIS = 700
+
+/** Coins shown for a change of [change] (share of the jar): 1 for a tiny one, up to 6. */
+private fun coinsFor(change: Float): Int = (1 + (change * 30f).toInt()).coerceIn(1, 6)
 
 /** True when the user turned system animations off (Developer options or accessibility). */
 @Composable

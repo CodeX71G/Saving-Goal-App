@@ -227,8 +227,7 @@ private fun Form.toUiState(currencyCode: String, today: LocalDate): AddMoneyUiSt
 
 /** "$1,250.50" from the typed "1250.5", keeping the digits the user has typed so far. */
 private fun displayAmount(digits: String, currencyCode: String, separator: Char): String {
-    val symbol = runCatching { Currency.getInstance(currencyCode).getSymbol(Locale.getDefault()) }
-        .getOrDefault(currencyCode)
+    val symbol = MoneyFormat.symbol(currencyCode)
     val whole = digits.substringBefore('.').ifEmpty { "0" }
     val grouped = NumberFormat.getIntegerInstance().format(whole.toLongOrNull() ?: 0L)
     val fraction = if (digits.contains('.')) separator + digits.substringAfter('.') else ""

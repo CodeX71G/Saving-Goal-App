@@ -12,7 +12,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -79,7 +82,9 @@ fun AddMoneySheetContent(
     Column(
         modifier
             .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
             .navigationBarsPadding()
+            .imePadding()
             .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
     ) {
         ModeToggle(state.mode, onModeChange)
@@ -105,18 +110,16 @@ fun AddMoneySheetContent(
             state = state,
             onDateClick = { pickingDate = true },
             onDailyShare = onDailyShare,
-            onNoteClick = { onNoteOpenChange(!state.noteOpen) },
         )
         Spacer(Modifier.height(12.dp))
-        if (state.noteOpen) {
-            NoteField(
-                value = state.note,
-                onValueChange = onNoteChange,
-                onDone = { onNoteOpenChange(false) },
-            )
-        } else {
-            Keypad(state.decimalSeparator, state.fractionDigits > 0, onDigit, onDecimal, onBackspace)
-        }
+        // The note is always open, just above the keypad. Tapping it brings up the keyboard.
+        NoteField(
+            value = state.note,
+            onValueChange = onNoteChange,
+            onDone = { },
+        )
+        Spacer(Modifier.height(8.dp))
+        Keypad(state.decimalSeparator, state.fractionDigits > 0, onDigit, onDecimal, onBackspace)
         Spacer(Modifier.height(12.dp))
         SaveButton(state, onSave)
     }
@@ -234,7 +237,6 @@ private fun ChipRow(
     state: AddMoneyUiState,
     onDateClick: () -> Unit,
     onDailyShare: () -> Unit,
-    onNoteClick: () -> Unit,
 ) {
     val colors = GoalTheme.colors
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -252,13 +254,6 @@ private fun ChipRow(
                 onClick = onDailyShare,
             )
         }
-        Chip(
-            icon = R.drawable.ic_edit,
-            label = state.note.ifEmpty { stringResource(R.string.addmoney_note) },
-            muted = state.note.isEmpty(),
-            onClick = onNoteClick,
-            modifier = Modifier.weight(1f, fill = false),
-        )
     }
 }
 
@@ -301,12 +296,10 @@ private fun Chip(
 
 @Composable
 private fun NoteField(value: String, onValueChange: (String) -> Unit, onDone: () -> Unit) {
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
     Box(
         Modifier
             .fillMaxWidth()
-            .height(54.dp)
+            .height(48.dp)
             .clip(RoundedCornerShape(18.dp))
             .background(GoalTheme.colors.key)
             .padding(horizontal = 16.dp),
@@ -314,8 +307,8 @@ private fun NoteField(value: String, onValueChange: (String) -> Unit, onDone: ()
     ) {
         if (value.isEmpty()) {
             Text(
-                text = stringResource(R.string.addmoney_note),
-                style = MaterialTheme.typography.titleMedium,
+                text = stringResource(R.string.addmoney_note_hint),
+                style = MaterialTheme.typography.bodyLarge,
                 color = GoalTheme.colors.mute,
             )
         }
@@ -327,9 +320,7 @@ private fun NoteField(value: String, onValueChange: (String) -> Unit, onDone: ()
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { onDone() }),
-            modifier = Modifier
-                .fillMaxWidth()
-                .focusRequester(focus),
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }
@@ -404,14 +395,20 @@ private fun SaveButton(state: AddMoneyUiState, onSave: () -> Unit) {
             .height(56.dp)
             .alpha(if (state.canSave) 1f else 0.4f)
             .clip(RoundedCornerShape(28.dp))
-            .background(MaterialTheme.colorScheme.primary)
+            .background(
+                if (state.mode == MoneyMode.Add) {
+                    com.practice.goaltracker.ui.theme.MoneyColors.add(GoalTheme.colors.tint(state.tint), GoalTheme.colors.isDark)
+                } else {
+                    com.practice.goaltracker.ui.theme.MoneyColors.out(GoalTheme.colors.tint(state.tint), GoalTheme.colors.isDark)
+                },
+            )
             .clickable(enabled = state.canSave, role = Role.Button, onClick = onSave),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
-            color = MaterialTheme.colorScheme.onPrimary,
+            color = Color.White,
         )
     }
 }

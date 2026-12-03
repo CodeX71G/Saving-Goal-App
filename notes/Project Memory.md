@@ -50,3 +50,10 @@ Last updated: 2026-12-02
 ## খোলা বিষয়
 - পিসি থেকে GitHub-এ পুশ।
 - অকমিটেড: .idea/gradle.xml ও .idea/misc.xml (IDE-র বদল, গুরুত্বহীন)।
+
+## বাগ ফিক্স (২০২৬-১২-০৩)
+- রিমাইন্ডার: WorkManager সরিয়ে AlarmManager exact alarm (ReminderReceiver), বুট/টাইম বদলে আবার সেট, নতুন high-importance চ্যানেল "reminders_high", Android 12+ এ exact alarm অনুমতির পেজ খোলে।
+- Currency: শুধু symbol (MoneyFormat.symbol/currencyFormatter), BDT = ৳।
+- New Goal: placeholder "Your Goal Name"/"Target Amount", ১২টা রং।
+- Add Money: note সবসময় খোলা, coin sound (res/raw), coin সংখ্যা পরিমাণ অনুযায়ী, withdraw-এ coin বেরিয়ে যায়।
+- Detail বাটন: Add সবুজ, Withdraw লাল (জারের রঙ মেশানো), Add Money সেভ বাটনও একই।

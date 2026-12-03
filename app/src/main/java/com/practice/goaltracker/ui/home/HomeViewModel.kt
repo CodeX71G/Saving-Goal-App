@@ -109,8 +109,7 @@ internal fun money(minor: Long, currencyCode: String): String {
     var unit = 1L
     repeat(digits) { unit *= 10L }
     val shownDigits = if (minor % unit == 0L) 0 else digits
-    val formatter = NumberFormat.getCurrencyInstance(Locale.getDefault())
-    runCatching { formatter.currency = Currency.getInstance(currencyCode) }
+    val formatter = MoneyFormat.currencyFormatter(currencyCode)
     formatter.minimumFractionDigits = shownDigits
     formatter.maximumFractionDigits = shownDigits
     return formatter.format(BigDecimal.valueOf(minor, digits))

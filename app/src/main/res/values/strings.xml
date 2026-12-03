@@ -17,6 +17,14 @@
     <string name="tint_sand">Sand</string>
     <string name="tint_sky">Sky</string>
     <string name="tint_blush">Blush</string>
+    <string name="tint_mint">Mint</string>
+    <string name="tint_teal">Teal</string>
+    <string name="tint_lemon">Lemon</string>
+    <string name="tint_peach">Peach</string>
+    <string name="tint_coral">Coral</string>
+    <string name="tint_rose">Rose</string>
+    <string name="tint_lilac">Lilac</string>
+    <string name="tint_slate">Slate</string>
 
     <!-- New goal -->
     <string name="new_goal">New goal</string>
@@ -39,6 +47,8 @@
     </plurals>
     <!-- New goal sheet -->
     <string name="newgoal_name">Name</string>
+    <string name="newgoal_name_hint">Your Goal Name</string>
+    <string name="newgoal_target_hint">Target Amount</string>
     <string name="newgoal_target">Target</string>
     <string name="newgoal_starts">Starts</string>
     <string name="newgoal_ends">Ends</string>
@@ -79,6 +89,7 @@
     <string name="addmoney_add">Add</string>
     <string name="addmoney_today">Today</string>
     <string name="addmoney_note">Note</string>
+    <string name="addmoney_note_hint">Add a note (optional)</string>
     <string name="addmoney_daily_share">Daily share %1$s</string>
     <string name="addmoney_to_go">%1$s to go</string>
     <string name="addmoney_reaches_target">Reaches target</string>

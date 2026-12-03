@@ -77,6 +77,8 @@ internal fun JarCanvas(
     expected: Float? = null,
     dropProgress: () -> Float = { 1f },
     dropFromFill: () -> Float = { 0f },
+    coinCount: () -> Int = { 1 },
+    coinsLeaving: () -> Boolean = { false },
 ) {
     val colors = GoalTheme.colors
     val jarTint = colors.tint(tint)
@@ -100,6 +102,8 @@ internal fun JarCanvas(
                 fill = fill().coerceIn(0f, 1f),
                 dropProgress = dropProgress(),
                 dropFromFill = dropFromFill().coerceIn(0f, 1f),
+                coinCount = coinCount(),
+                leaving = coinsLeaving(),
                 expected = expected?.coerceIn(0f, 1f),
                 ink = jarTint.ink,
                 glass = lerp(jarTint.background, Color.White, 0.45f),
@@ -121,6 +125,8 @@ private fun DrawScope.drawJar(
     fill: Float,
     dropProgress: Float,
     dropFromFill: Float,
+    coinCount: Int,
+    leaving: Boolean,
     expected: Float?,
     ink: Color,
     glass: Color,
@@ -199,7 +205,13 @@ private fun DrawScope.drawJar(
 
     // Falling coin goes in before the lid, so it drops in from behind it
     if (dropProgress < 1f) {
-        drawFallingCoin(w, bodyTop + bw, iw, ih, dropFromFill, dropProgress, gold)
+        val span = 1f + COIN_GAP * (coinCount - 1)
+        for (k in 0 until coinCount) {
+            val q = dropProgress * span - COIN_GAP * k
+            if (q <= 0f || q >= 1f) continue
+            val shift = ((k * 37) % 5 - 2) * iw * 0.07f
+            drawFallingCoin(w, bodyTop + bw, iw, ih, dropFromFill, q, gold, leaving, shift)
+        }
     }
 
     // Lid
@@ -226,16 +238,22 @@ private fun DrawScope.drawFallingCoin(
     fromFill: Float,
     q: Float,
     gold: GoldCoinColors,
+    leaving: Boolean = false,
+    xShift: Float = 0f,
 ) {
     val cw = max(10f, iw * 0.34f)
     val ch = cw * 0.40f
     val t = max(1.5f, ch * 0.32f)
-    val x = (w - cw) / 2f
+    val x = (w - cw) / 2f + xShift
     val landTop = interiorTop + (ih * (1f - fromFill) - ch).coerceIn(0f, max(0f, ih - ch))
     val startTop = -(ch + t) - 2f
     val top: Float
     val alpha: Float
-    if (q < FALL_PART) {
+    if (leaving) {
+        // Money out: the coin lifts off the pile, speeds up and leaves through the lid.
+        top = landTop + (startTop - landTop) * q * q
+        alpha = 1f - ((q - 0.6f) / 0.4f).coerceIn(0f, 1f)
+    } else if (q < FALL_PART) {
         val u = q / FALL_PART
         top = startTop + (landTop - startTop) * u * u
         alpha = 1f
@@ -259,6 +277,9 @@ private fun DrawScope.drawFallingCoin(
 
 /** Share of the drop animation spent falling; the rest is settling. */
 internal const val FALL_PART = 0.5f
+
+/** Delay between coins, as a share of one coin's drop, when several coins fall. */
+internal const val COIN_GAP = 0.22f
 
 /** Rows of loose coins, each row offset from the one below, the top row a little ragged. */
 private fun DrawScope.drawCoins(iw: Float, ih: Float, fill: Float, gold: GoldCoinColors) {

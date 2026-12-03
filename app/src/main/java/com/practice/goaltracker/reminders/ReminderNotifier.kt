@@ -17,7 +17,8 @@ import com.practice.goaltracker.domain.ReminderKind
 /** Builds and posts the reminder notifications. Does nothing when notifications are off. */
 object ReminderNotifier {
 
-    private const val CHANNEL_ID = "reminders"
+    private const val CHANNEL_ID = "reminders_high"
+    private const val OLD_CHANNEL_ID = "reminders"
     private const val TEST_ID = 1
     private const val MAX_SHOWN = 5
     private val BrandColor = 0xFF1F5F4A.toInt()
@@ -65,17 +66,21 @@ object ReminderNotifier {
             .setContentIntent(open)
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
             .build()
         manager.notify(id, notification)
     }
 
     private fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val manager = context.getSystemService(NotificationManager::class.java)
+        // A channel's importance cannot change once created, so the old quiet one is replaced.
+        manager.deleteNotificationChannel(OLD_CHANNEL_ID)
         val channel = NotificationChannel(
             CHANNEL_ID,
             context.getString(R.string.notif_channel_name),
-            NotificationManager.IMPORTANCE_DEFAULT,
+            NotificationManager.IMPORTANCE_HIGH,
         )
-        context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        manager.createNotificationChannel(channel)
     }
 }

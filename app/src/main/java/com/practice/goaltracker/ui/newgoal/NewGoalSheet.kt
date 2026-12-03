@@ -102,6 +102,7 @@ fun NewGoalSheetContent(
             TextValue(
                 value = state.name,
                 onValueChange = onNameChange,
+                placeholder = stringResource(R.string.newgoal_name_hint),
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Words,
                     imeAction = ImeAction.Next,
@@ -128,6 +129,7 @@ fun NewGoalSheetContent(
                     TextValue(
                         value = state.target,
                         onValueChange = onTargetChange,
+                        placeholder = stringResource(R.string.newgoal_target_hint),
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Decimal,
                             imeAction = ImeAction.Done,
@@ -187,12 +189,14 @@ fun NewGoalSheetContent(
             }
         }
 
-        Row(
-            Modifier.padding(horizontal = 2.dp),
-            horizontalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            JarTintKey.entries.forEach { key ->
-                TintDot(key = key, selected = key == state.tint, onClick = { onTintChange(key) })
+        JarTintKey.entries.chunked(6).forEach { rowKeys ->
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                rowKeys.forEach { key ->
+                    TintDot(key = key, selected = key == state.tint, onClick = { onTintChange(key) })
+                }
             }
         }
 
@@ -289,6 +293,7 @@ private fun TextValue(
     onValueChange: (String) -> Unit,
     keyboardOptions: KeyboardOptions,
     modifier: Modifier = Modifier,
+    placeholder: String = "",
 ) {
     BasicTextField(
         value = value,
@@ -298,6 +303,18 @@ private fun TextValue(
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         keyboardOptions = keyboardOptions,
         modifier = modifier,
+        decorationBox = { inner ->
+            Box {
+                if (value.isEmpty() && placeholder.isNotEmpty()) {
+                    Text(
+                        text = placeholder,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = GoalTheme.colors.mute.copy(alpha = 0.6f),
+                    )
+                }
+                inner()
+            }
+        },
     )
 }
 
@@ -356,6 +373,14 @@ private fun TintDot(key: JarTintKey, selected: Boolean, onClick: () -> Unit) {
         JarTintKey.Sand -> stringResource(R.string.tint_sand)
         JarTintKey.Sky -> stringResource(R.string.tint_sky)
         JarTintKey.Blush -> stringResource(R.string.tint_blush)
+        JarTintKey.Mint -> stringResource(R.string.tint_mint)
+        JarTintKey.Teal -> stringResource(R.string.tint_teal)
+        JarTintKey.Lemon -> stringResource(R.string.tint_lemon)
+        JarTintKey.Peach -> stringResource(R.string.tint_peach)
+        JarTintKey.Coral -> stringResource(R.string.tint_coral)
+        JarTintKey.Rose -> stringResource(R.string.tint_rose)
+        JarTintKey.Lilac -> stringResource(R.string.tint_lilac)
+        JarTintKey.Slate -> stringResource(R.string.tint_slate)
     }
     Box(
         Modifier
