@@ -46,6 +46,8 @@ data class GoalRowUi(
     val reachedLabel: String,
     val savedText: String,
     val targetText: String,
+    /** "$1,200 ahead", "$800 behind" or "On track". Empty means use the plain status word. */
+    val statusText: String = "",
 )
 
 /** One row of the Home list: jar, name and amount, days left and target, thin line, status. */
@@ -136,13 +138,15 @@ fun GoalRow(
                     GoalStatus.Ahead -> colors.ahead
                 }
                 Text(
-                    text = stringResource(
-                        when (row.status) {
-                            GoalStatus.Behind -> R.string.status_behind
-                            GoalStatus.OnTrack -> R.string.status_on_track
-                            GoalStatus.Ahead -> R.string.status_ahead
-                        },
-                    ),
+                    text = row.statusText.ifEmpty {
+                        stringResource(
+                            when (row.status) {
+                                GoalStatus.Behind -> R.string.status_behind
+                                GoalStatus.OnTrack -> R.string.status_on_track
+                                GoalStatus.Ahead -> R.string.status_ahead
+                            },
+                        )
+                    },
                     style = MaterialTheme.typography.labelMedium,
                     color = statusColor,
                 )

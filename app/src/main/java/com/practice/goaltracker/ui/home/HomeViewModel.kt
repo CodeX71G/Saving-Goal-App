@@ -10,6 +10,7 @@ import com.practice.goaltracker.data.settings.SettingsRepository
 import com.practice.goaltracker.data.settings.ThemeMode
 import com.practice.goaltracker.domain.Goal
 import com.practice.goaltracker.domain.GoalProgress
+import com.practice.goaltracker.domain.GoalStatus
 import com.practice.goaltracker.domain.MoneyFormat
 import com.practice.goaltracker.ui.components.GoalRowUi
 import com.practice.goaltracker.ui.theme.JarTintKey
@@ -106,6 +107,11 @@ internal fun Goal.toRow(currencyCode: String, today: LocalDate): GoalRowUi {
         reachedLabel = completedAt?.let(::shortDate).orEmpty(),
         savedText = money(savedMinor, currencyCode),
         targetText = money(targetMinor, currencyCode),
+        statusText = when (progress.status) {
+            GoalStatus.Ahead -> money(progress.savedMinor - progress.expectedMinor, currencyCode) + " ahead"
+            GoalStatus.Behind -> money(progress.expectedMinor - progress.savedMinor, currencyCode) + " behind"
+            GoalStatus.OnTrack -> "On track"
+        },
     )
 }
 
