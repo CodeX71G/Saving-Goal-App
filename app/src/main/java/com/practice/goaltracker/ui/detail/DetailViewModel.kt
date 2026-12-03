@@ -88,6 +88,16 @@ class DetailViewModel(
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DetailUiState())
 
+    fun togglePin() {
+        val goal = uiState.value.goal ?: return
+        viewModelScope.launch { goals.setPinned(goal.id, !goal.pinned) }
+    }
+
+    fun toggleArchive() {
+        val goal = uiState.value.goal ?: return
+        viewModelScope.launch { goals.setArchived(goal.id, !goal.archived) }
+    }
+
     /** Soft delete. Calls [onDone] once the goal is marked deleted; Undo is `restoreGoal`. */
     fun delete(onDone: () -> Unit) {
         viewModelScope.launch {

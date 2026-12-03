@@ -28,7 +28,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Currency
 import java.util.Locale
 
-enum class HomeTab { Active, Completed }
+enum class HomeTab { Active, Completed, Archived }
 
 /** What the Home screen draws. [isLoading] is true only until the first database answer. */
 data class HomeUiState(
@@ -36,6 +36,7 @@ data class HomeUiState(
     val tab: HomeTab = HomeTab.Active,
     val activeCount: Int = 0,
     val completedCount: Int = 0,
+    val archivedCount: Int = 0,
     val rows: List<GoalRowUi> = emptyList(),
 )
 
@@ -54,16 +55,22 @@ class HomeViewModel(
     val uiState: StateFlow<HomeUiState> = combine(
         goals.observeActiveGoals(),
         goals.observeCompletedGoals(),
+        goals.observeArchivedGoals(),
         settings.settings,
         selectedTab,
-    ) { active, completed, appSettings, tab ->
+    ) { active, completed, archived, appSettings, tab ->
         val today = LocalDate.now()
-        val shown = if (tab == HomeTab.Active) active else completed
+        val shown = when (tab) {
+            HomeTab.Active -> active
+            HomeTab.Completed -> completed
+            HomeTab.Archived -> archived
+        }
         HomeUiState(
             isLoading = false,
             tab = tab,
             activeCount = active.size,
             completedCount = completed.size,
+            archivedCount = archived.size,
             rows = shown.map { it.toRow(appSettings.currencyCode, today) },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())

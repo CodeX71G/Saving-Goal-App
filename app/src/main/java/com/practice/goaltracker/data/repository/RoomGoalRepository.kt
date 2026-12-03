@@ -36,6 +36,12 @@ class RoomGoalRepository(
 
     override fun observeCompletedGoals(): Flow<List<Goal>> = goalDao.observeCompleted().withSaved()
 
+    override fun observeArchivedGoals(): Flow<List<Goal>> = goalDao.observeArchived().withSaved()
+
+    override suspend fun setPinned(id: String, pinned: Boolean) = goalDao.setPinned(id, pinned, now())
+
+    override suspend fun setArchived(id: String, archived: Boolean) = goalDao.setArchived(id, archived, now())
+
     override fun observeAllGoals(): Flow<List<Goal>> = goalDao.observeAll().withSaved()
 
     override fun observeGoal(id: String): Flow<Goal?> =
@@ -187,6 +193,8 @@ private fun GoalEntity.toGoal(savedMinor: Long) = Goal(
     createdAt = createdAt,
     updatedAt = updatedAt,
     note = note,
+    pinned = pinned,
+    archived = archived,
 )
 
 private fun EntryEntity.toEntry() = Entry(

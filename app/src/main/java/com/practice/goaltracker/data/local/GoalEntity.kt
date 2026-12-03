@@ -36,4 +36,8 @@ data class GoalEntity(
     val note: String? = null,
     /** Position in the Goals list: lower comes first. New goals get the lowest value, so they sit on top. */
     @ColumnInfo(defaultValue = "0") val sortOrder: Long = 0L,
+    /** Pinned goals stay on top of the list. */
+    @ColumnInfo(defaultValue = "0") val pinned: Boolean = false,
+    /** Archived goals leave the main list and show under the Archived tab. */
+    @ColumnInfo(defaultValue = "0") val archived: Boolean = false,
 )

@@ -12,8 +12,8 @@ interface GoalDao {
     @Query(
         """
         SELECT * FROM goals
-        WHERE deleted = 0 AND completedAt IS NULL
-        ORDER BY sortOrder ASC, endDate ASC, createdAt ASC
+        WHERE deleted = 0 AND completedAt IS NULL AND archived = 0
+        ORDER BY pinned DESC, sortOrder ASC, endDate ASC, createdAt ASC
         """
     )
     fun observeActive(): Flow<List<GoalEntity>>
@@ -22,11 +22,21 @@ interface GoalDao {
     @Query(
         """
         SELECT * FROM goals
-        WHERE deleted = 0 AND completedAt IS NOT NULL
+        WHERE deleted = 0 AND completedAt IS NOT NULL AND archived = 0
         ORDER BY completedAt DESC
         """
     )
     fun observeCompleted(): Flow<List<GoalEntity>>
+
+    /** Goals the user archived, newest change first. */
+    @Query("SELECT * FROM goals WHERE deleted = 0 AND archived = 1 ORDER BY updatedAt DESC")
+    fun observeArchived(): Flow<List<GoalEntity>>
+
+    @Query("UPDATE goals SET pinned = :pinned, updatedAt = :updatedAt WHERE id = :id")
+    suspend fun setPinned(id: String, pinned: Boolean, updatedAt: Long)
+
+    @Query("UPDATE goals SET archived = :archived, pinned = 0, updatedAt = :updatedAt WHERE id = :id")
+    suspend fun setArchived(id: String, archived: Boolean, updatedAt: Long)
 
     /** Every goal that is not deleted (for Insights and Calendar). */
     @Query("SELECT * FROM goals WHERE deleted = 0 ORDER BY endDate ASC")

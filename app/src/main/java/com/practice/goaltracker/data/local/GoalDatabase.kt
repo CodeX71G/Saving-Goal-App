@@ -10,7 +10,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [GoalEntity::class, EntryEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -24,8 +24,16 @@ abstract class GoalDatabase : RoomDatabase() {
 
         fun create(context: Context): GoalDatabase =
             Room.databaseBuilder(context.applicationContext, GoalDatabase::class.java, FILE_NAME)
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
+
+        /** Adds pinned and archived flags. */
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE goals ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE goals ADD COLUMN archived INTEGER NOT NULL DEFAULT 0")
+            }
+        }
 
         /** Adds the goal note and the list order. Existing goals keep their old order. */
         private val MIGRATION_1_2 = object : Migration(1, 2) {

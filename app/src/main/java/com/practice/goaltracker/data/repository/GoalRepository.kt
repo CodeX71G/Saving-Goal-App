@@ -18,6 +18,13 @@ interface GoalRepository {
     /** Goals that reached their target, most recently completed first. */
     fun observeCompletedGoals(): Flow<List<Goal>>
 
+    /** Goals the user archived. */
+    fun observeArchivedGoals(): Flow<List<Goal>>
+
+    suspend fun setPinned(id: String, pinned: Boolean)
+
+    suspend fun setArchived(id: String, archived: Boolean)
+
     /** Every goal that is not deleted, active and completed. */
     fun observeAllGoals(): Flow<List<Goal>>
 

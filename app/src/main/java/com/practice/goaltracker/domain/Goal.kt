@@ -20,6 +20,8 @@ data class Goal(
     val createdAt: Long,
     val updatedAt: Long,
     val note: String? = null,
+    val pinned: Boolean = false,
+    val archived: Boolean = false,
 ) {
     val isCompleted: Boolean get() = completedAt != null
 }

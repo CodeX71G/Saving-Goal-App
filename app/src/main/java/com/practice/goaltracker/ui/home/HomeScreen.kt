@@ -73,6 +73,7 @@ fun HomeScreen(
     onGoalClick: (String) -> Unit,
     onRemindersClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onQuickAdd: (String) -> Unit = {},
 ) {
     val app = LocalContext.current.applicationContext as GoalTrackerApp
     val viewModel: HomeViewModel = viewModel(factory = HomeViewModel.factory(app.container))
@@ -83,6 +84,7 @@ fun HomeScreen(
         onTabSelect = viewModel::selectTab,
         onGoalClick = onGoalClick,
         onReorder = viewModel::reorder,
+        onQuickAdd = onQuickAdd,
         // Same setting as in Settings: flips between Light and Dark.
         onDarkModeClick = { viewModel.setThemeMode(if (isDark) ThemeMode.Light else ThemeMode.Dark) },
         onRemindersClick = onRemindersClick,
@@ -99,6 +101,7 @@ fun HomeContent(
     onRemindersClick: () -> Unit,
     modifier: Modifier = Modifier,
     onReorder: (List<String>) -> Unit = {},
+    onQuickAdd: (String) -> Unit = {},
 ) {
     val colors = GoalTheme.colors
     val sage = colors.sage.background
@@ -108,7 +111,7 @@ fun HomeContent(
             Column {
                 HomeHeader(onDarkModeClick, onRemindersClick)
                 // The Active / Completed switch is part of the header, so there is no loose gap below it.
-                if (!state.isLoading && (state.completedCount > 0 || state.tab == HomeTab.Completed)) {
+                if (!state.isLoading && (state.completedCount > 0 || state.archivedCount > 0 || state.tab != HomeTab.Active)) {
                     Row(
                         Modifier
                             .fillMaxWidth()
@@ -162,6 +165,7 @@ fun HomeContent(
                             canReorder = state.tab == HomeTab.Active,
                             onGoalClick = onGoalClick,
                             onReorder = onReorder,
+                            onQuickAdd = onQuickAdd,
                         )
                     }
                     Spacer(Modifier.height(24.dp))
@@ -181,7 +185,9 @@ private fun ReorderableRows(
     canReorder: Boolean,
     onGoalClick: (String) -> Unit,
     onReorder: (List<String>) -> Unit,
+    onQuickAdd: (String) -> Unit,
 ) {
+    var moved by remember { mutableStateOf(false) }
     var order by remember(rows) { mutableStateOf(rows.map { it.id }) }
     var draggedId by remember { mutableStateOf<String?>(null) }
     var dragOffset by remember { mutableStateOf(0f) }
@@ -202,16 +208,18 @@ private fun ReorderableRows(
                 }
                 .onSizeChanged { heights[id] = it.height }
                 .then(
-                    if (canReorder && rows.size > 1) {
+                    if (canReorder) {
                         Modifier.pointerInput(id) {
                             detectDragGesturesAfterLongPress(
                                 onDragStart = {
                                     draggedId = id
                                     dragOffset = 0f
+                                    moved = false
                                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                 },
                                 onDrag = { change, amount ->
                                     change.consume()
+                                    if (Math.abs(amount.y) > 0.5f) moved = true
                                     dragOffset += amount.y
                                     val at = order.indexOf(id)
                                     val below = order.getOrNull(at + 1)
@@ -227,7 +235,8 @@ private fun ReorderableRows(
                                 onDragEnd = {
                                     draggedId = null
                                     dragOffset = 0f
-                                    onReorder(order)
+                                    // Press and hold without dragging = quick Add money.
+                                    if (moved) onReorder(order) else onQuickAdd(id)
                                 },
                                 onDragCancel = {
                                     draggedId = null
@@ -322,6 +331,13 @@ private fun TabSwitch(state: HomeUiState, onTabSelect: (HomeTab) -> Unit) {
             selected = state.tab == HomeTab.Completed,
             onClick = { onTabSelect(HomeTab.Completed) },
         )
+        if (state.archivedCount > 0 || state.tab == HomeTab.Archived) {
+            TabPill(
+                label = stringResource(R.string.home_tab_archived, state.archivedCount),
+                selected = state.tab == HomeTab.Archived,
+                onClick = { onTabSelect(HomeTab.Archived) },
+            )
+        }
     }
 }
 
@@ -372,7 +388,11 @@ private fun EmptyBox(tab: HomeTab) {
         Spacer(Modifier.height(22.dp))
         Text(
             text = stringResource(
-                if (tab == HomeTab.Active) R.string.home_empty_active else R.string.home_empty_completed,
+                when (tab) {
+                    HomeTab.Active -> R.string.home_empty_active
+                    HomeTab.Completed -> R.string.home_empty_completed
+                    HomeTab.Archived -> R.string.home_empty_archived
+                },
             ),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Medium,

@@ -34,6 +34,7 @@
     <string name="home_tab_completed">Completed %1$d</string>
     <string name="home_empty_active">No goals yet</string>
     <string name="home_empty_completed">Nothing completed yet</string>
+    <string name="home_empty_archived">Nothing archived</string>
     <string name="home_dark_mode">Dark mode</string>
     <string name="home_reminders">Reminders</string>
     <string name="home_overdue">Overdue</string>
@@ -67,6 +68,11 @@
     <string name="detail_back">Back</string>
     <string name="detail_more">More options</string>
     <string name="detail_edit">Edit goal</string>
+    <string name="detail_pin">Pin to top</string>
+    <string name="detail_unpin">Unpin</string>
+    <string name="detail_archive">Archive</string>
+    <string name="detail_unarchive">Unarchive</string>
+    <string name="home_tab_archived">Archived %1$d</string>
     <string name="detail_delete">Delete goal</string>
     <string name="detail_deleted">Deleted %1$s</string>
     <string name="detail_undo">Undo</string>

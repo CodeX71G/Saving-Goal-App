@@ -56,6 +56,7 @@ import com.practice.goaltracker.ui.newgoal.NewGoalSheetContent
 import com.practice.goaltracker.ui.newgoal.NewGoalViewModel
 import com.practice.goaltracker.ui.reminders.RemindersScreen
 import com.practice.goaltracker.ui.settings.SettingsScreen
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** The whole app frame: tab content above, bottom bar below, New goal sheet on top. */
@@ -123,6 +124,14 @@ fun AppShell() {
                 HomeScreen(
                     onGoalClick = { id -> navController.navigate(GoalDetailRoute(id)) },
                     onRemindersClick = { navController.navigate(RemindersRoute) },
+                    onQuickAdd = { id ->
+                        scope.launch {
+                            app.container.goalRepository.observeGoal(id).first()?.let { goal ->
+                                addMoneyViewModel.open(goal, MoneyMode.Add)
+                                showAddMoney = true
+                            }
+                        }
+                    },
                 )
             }
             composable<GoalDetailRoute> { entry ->

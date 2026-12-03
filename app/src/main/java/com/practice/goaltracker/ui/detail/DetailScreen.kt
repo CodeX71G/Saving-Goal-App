@@ -107,6 +107,8 @@ fun DetailScreen(
             if (goal != null) viewModel.delete { onDeleted(goal.id, goal.name, true) }
         },
         onSaveAgain = { state.goal?.let(onSaveAgain) },
+        onTogglePin = viewModel::togglePin,
+        onToggleArchive = viewModel::toggleArchive,
         modifier = modifier,
         animationsPaused = animationsPaused,
     )
@@ -123,6 +125,8 @@ fun DetailContent(
     modifier: Modifier = Modifier,
     onArchive: () -> Unit = {},
     onSaveAgain: () -> Unit = {},
+    onTogglePin: () -> Unit = {},
+    onToggleArchive: () -> Unit = {},
     animationsPaused: Boolean = false,
 ) {
     val colors = GoalTheme.colors
@@ -153,7 +157,7 @@ fun DetailContent(
         val goal = state.goal
         if (goal != null) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
-                DetailHeader(goal.name, onBack, onEdit, onDelete)
+                DetailHeader(goal.name, goal.pinned, goal.archived, onBack, onEdit, onDelete, onTogglePin, onToggleArchive)
                 Column(
                     Modifier
                         .weight(1f)
@@ -188,7 +192,16 @@ fun DetailContent(
 }
 
 @Composable
-private fun DetailHeader(name: String, onBack: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun DetailHeader(
+    name: String,
+    pinned: Boolean,
+    archived: Boolean,
+    onBack: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    onTogglePin: () -> Unit,
+    onToggleArchive: () -> Unit,
+) {
     var menuOpen by remember { mutableStateOf(false) }
     Row(
         Modifier
@@ -220,6 +233,20 @@ private fun DetailHeader(name: String, onBack: () -> Unit, onEdit: () -> Unit, o
                     onClick = {
                         menuOpen = false
                         onEdit()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(if (pinned) R.string.detail_unpin else R.string.detail_pin)) },
+                    onClick = {
+                        menuOpen = false
+                        onTogglePin()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(if (archived) R.string.detail_unarchive else R.string.detail_archive)) },
+                    onClick = {
+                        menuOpen = false
+                        onToggleArchive()
                     },
                 )
                 DropdownMenuItem(
