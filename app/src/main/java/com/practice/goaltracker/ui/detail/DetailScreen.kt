@@ -314,8 +314,10 @@ private fun Hero(state: DetailUiState, animationsPaused: Boolean) {
                 .weight(1f)
                 .padding(bottom = 14.dp),
         ) {
-            StatusPill(state)
-            Spacer(Modifier.height(12.dp))
+            if (state.isCompleted) {
+                GoalReachedPill()
+                Spacer(Modifier.height(12.dp))
+            }
             val big = if (state.savedText.length > 8) 32.sp else 40.sp
             Text(
                 text = state.savedText,

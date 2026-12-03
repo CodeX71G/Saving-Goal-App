@@ -132,11 +132,6 @@ fun GoalRow(
                     fillColor = tint.ink,
                 )
                 Spacer(Modifier.height(3.dp))
-                val statusColor = when (row.status) {
-                    GoalStatus.Behind -> colors.behind
-                    GoalStatus.OnTrack -> colors.onTrack
-                    GoalStatus.Ahead -> colors.ahead
-                }
                 Text(
                     text = row.statusText.ifEmpty {
                         stringResource(
@@ -148,7 +143,7 @@ fun GoalRow(
                         )
                     },
                     style = MaterialTheme.typography.labelMedium,
-                    color = statusColor,
+                    color = colors.mute,
                 )
             }
         }

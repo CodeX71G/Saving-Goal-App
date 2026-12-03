@@ -110,12 +110,7 @@ fun LockScreen(onUnlocked: () -> Unit) {
                 modifier = Modifier.size(36.dp),
             )
         }
-        Spacer(Modifier.height(20.dp))
-        Text(
-            text = stringResource(R.string.lock_title),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
+        Spacer(Modifier.height(4.dp))
         Spacer(Modifier.height(24.dp))
         Box(
             Modifier

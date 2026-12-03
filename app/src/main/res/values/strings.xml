@@ -32,9 +32,9 @@
     <string name="home_title">My goals</string>
     <string name="home_tab_active">Active %1$d</string>
     <string name="home_tab_completed">Completed %1$d</string>
-    <string name="home_empty_active">No goals yet</string>
-    <string name="home_empty_completed">Nothing completed yet</string>
-    <string name="home_empty_archived">Nothing archived</string>
+    <string name="home_empty_active">No goals</string>
+    <string name="home_empty_completed">None completed</string>
+    <string name="home_empty_archived">None archived</string>
     <string name="home_dark_mode">Dark mode</string>
     <string name="home_reminders">Reminders</string>
     <string name="home_overdue">Overdue</string>
@@ -164,7 +164,7 @@
     <string name="settings_about">About</string>
     <string name="widget_description">Your top goal and its progress</string>
     <string name="widget_empty">No goals yet</string>
-    <string name="widget_empty_hint">Tap to add one</string>
+    <string name="widget_empty_hint">Tap to add</string>
     <string name="settings_data">Data and privacy</string>
     <string name="settings_backup">Back up data</string>
     <string name="settings_backup_done">Backup saved</string>
@@ -195,5 +195,5 @@
     <string name="notif_deadline_tomorrow">Deadline tomorrow</string>
     <string name="notif_deposit_today">Deposit today</string>
     <string name="notif_test_title">Test reminder</string>
-    <string name="notif_test_text">Reminders are working</string>
+    <string name="notif_test_text">It works</string>
 </resources>
