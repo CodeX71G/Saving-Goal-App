@@ -57,12 +57,12 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.practice.goaltracker.R
 import com.practice.goaltracker.ui.components.Jar
 import com.practice.goaltracker.ui.theme.GoalTheme
 import com.practice.goaltracker.ui.theme.GoalTrackerTheme
+import com.practice.goaltracker.ui.theme.JarTint
 import com.practice.goaltracker.ui.theme.JarTintKey
 import com.practice.goaltracker.ui.theme.PillShape
 import java.time.LocalDate
@@ -106,30 +106,24 @@ fun NewGoalSheetContent(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
 
+        val accent = GoalTheme.colors.tint(state.tint)
+        val boxColor = accent.background
         val nameFocus = remember { FocusRequester() }
         val targetFocus = remember { FocusRequester() }
         val daysFocus = remember { FocusRequester() }
         val noteFocus = remember { FocusRequester() }
 
-        // The goal amount, big, like the Add money sheet.
-        AmountHero(
-            value = state.target,
-            symbol = state.currencySymbol,
-            label = if (state.targetError) stringResource(R.string.newgoal_error_target) else stringResource(R.string.newgoal_target),
-            isError = state.targetError,
-            tint = state.tint,
-            onChange = onTargetChange,
-            focus = targetFocus,
-        )
-
-        // What the goal is called, and an optional note.
+        // What the goal is: name and amount.
         Group {
             FieldLine(
                 label = if (state.nameError) stringResource(R.string.newgoal_error_name) else stringResource(R.string.newgoal_name),
                 isError = state.nameError,
                 onClick = { nameFocus.requestFocus() },
+                icon = R.drawable.ic_nav_goals,
+                accent = accent,
             ) {
                 TextValue(
+                    boxColor = boxColor,
                     value = state.name,
                     placeholder = stringResource(R.string.newgoal_name_hint),
                     onValueChange = onNameChange,
@@ -142,20 +136,27 @@ fun NewGoalSheetContent(
             }
             GroupDivider()
             FieldLine(
-                label = stringResource(R.string.newgoal_note),
-                isError = false,
-                onClick = { noteFocus.requestFocus() },
+                label = if (state.targetError) stringResource(R.string.newgoal_error_target) else stringResource(R.string.newgoal_target),
+                isError = state.targetError,
+                onClick = { targetFocus.requestFocus() },
+                icon = R.drawable.ic_payments,
+                accent = accent,
             ) {
-                TextValue(
-                    value = state.note,
-                    placeholder = stringResource(R.string.newgoal_note_hint),
-                    onValueChange = onNoteChange,
-                    keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.Sentences,
-                        imeAction = ImeAction.Done,
-                    ),
-                    modifier = Modifier.weight(1f).focusRequester(noteFocus),
-                )
+                run {
+                    TextValue(
+                        value = state.target,
+                        boxColor = boxColor,
+                        textColor = com.practice.goaltracker.ui.theme.MoneyColors.add(accent, GoalTheme.colors.isDark),
+                        visualTransformation = remember(state.currencySymbol) { AmountTransformation(state.currencySymbol) },
+                        placeholder = state.currencySymbol + " 0",
+                        onValueChange = onTargetChange,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Decimal,
+                            imeAction = ImeAction.Done,
+                        ),
+                        modifier = Modifier.weight(1f).focusRequester(targetFocus),
+                    )
+                }
             }
         }
 
@@ -165,7 +166,9 @@ fun NewGoalSheetContent(
                 label = stringResource(R.string.newgoal_starts),
                 isError = false,
                 onClick = { pickerFor = DateField.Start },
-            ) { ValueText(shortDate(state.startDate)) }
+                icon = R.drawable.ic_calendar_today,
+                accent = accent,
+            ) { ValueText(shortDate(state.startDate), boxColor) }
             GroupDivider()
             Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) { ModeSwitch(state.mode, onModeChange) }
             GroupDivider()
@@ -174,15 +177,20 @@ fun NewGoalSheetContent(
                     label = if (state.endError) stringResource(R.string.newgoal_error_end) else stringResource(R.string.newgoal_ends),
                     isError = state.endError,
                     onClick = { pickerFor = DateField.End },
-                ) { ValueText(shortDate(state.byDateEnd)) }
+                    icon = R.drawable.ic_north_east,
+                    accent = accent,
+                ) { ValueText(shortDate(state.byDateEnd), boxColor) }
 
                 EndMode.InDays -> Column {
                     FieldLine(
                         label = if (state.endError) stringResource(R.string.newgoal_error_days) else stringResource(R.string.newgoal_days),
                         isError = state.endError,
                         onClick = { daysFocus.requestFocus() },
+                        icon = R.drawable.ic_replay,
+                        accent = accent,
                     ) {
                         TextValue(
+                            boxColor = boxColor,
                             value = state.days,
                             onValueChange = onDaysChange,
                             keyboardOptions = KeyboardOptions(
@@ -205,16 +213,39 @@ fun NewGoalSheetContent(
                             text = stringResource(R.string.newgoal_ends_on, shortDate(end)),
                             style = MaterialTheme.typography.bodyMedium,
                             color = GoalTheme.colors.mute,
-                            modifier = Modifier.padding(start = 120.dp, bottom = 12.dp),
+                            modifier = Modifier.padding(start = 156.dp, bottom = 12.dp),
                         )
                     }
                 }
             }
         }
 
+        // Why: an optional note.
+        Group {
+            FieldLine(
+                label = stringResource(R.string.newgoal_note),
+                isError = false,
+                onClick = { noteFocus.requestFocus() },
+                icon = R.drawable.ic_edit,
+                accent = accent,
+            ) {
+                TextValue(
+                    boxColor = boxColor,
+                    value = state.note,
+                    placeholder = stringResource(R.string.newgoal_note_hint),
+                    onValueChange = onNoteChange,
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Sentences,
+                        imeAction = ImeAction.Done,
+                    ),
+                    modifier = Modifier.weight(1f).focusRequester(noteFocus),
+                )
+            }
+        }
+
         // The jar colour.
         Group {
-            StackedRow(label = stringResource(R.string.newgoal_colour), isError = false, onClick = null) {
+            StackedRow(label = stringResource(R.string.newgoal_colour), isError = false, onClick = null, icon = R.drawable.ic_water_drop, accent = accent) {
                 Spacer(Modifier.height(4.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
                     JarTintKey.entries.chunked(6).forEach { rowKeys ->
@@ -342,74 +373,19 @@ private fun GroupDivider() {
 
 /** Label above, value below: for text the user types. */
 @Composable
-private fun StackedRow(label: String, isError: Boolean, onClick: (() -> Unit)?, content: @Composable ColumnScope.() -> Unit) {
+private fun StackedRow(label: String, isError: Boolean, onClick: (() -> Unit)?, icon: Int, accent: JarTint, content: @Composable ColumnScope.() -> Unit) {
     val click = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
     Column(Modifier.fillMaxWidth().then(click).padding(horizontal = 16.dp, vertical = 10.dp)) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (isError) MaterialTheme.colorScheme.error else GoalTheme.colors.mute,
-            modifier = Modifier.padding(bottom = 2.dp),
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconTile(icon, accent)
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (isError) MaterialTheme.colorScheme.error else GoalTheme.colors.mute,
+                modifier = Modifier.padding(start = 10.dp),
+            )
+        }
         content()
-    }
-}
-
-/** Big centred amount with the currency symbol always in front, like the Add money sheet. */
-@Composable
-private fun AmountHero(
-    value: String,
-    symbol: String,
-    label: String,
-    isError: Boolean,
-    tint: JarTintKey,
-    onChange: (String) -> Unit,
-    focus: FocusRequester,
-) {
-    val signal = com.practice.goaltracker.ui.theme.MoneyColors.add(GoalTheme.colors.tint(tint), GoalTheme.colors.isDark)
-    val amountStyle = MaterialTheme.typography.titleMedium.copy(
-        fontSize = 44.sp,
-        lineHeight = 52.sp,
-        fontWeight = FontWeight.Medium,
-        letterSpacing = (-0.04).em,
-        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-    )
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(GoalTheme.colors.card)
-            .clickable { focus.requestFocus() }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (isError) MaterialTheme.colorScheme.error else GoalTheme.colors.mute,
-        )
-        BasicTextField(
-            value = value,
-            onValueChange = onChange,
-            singleLine = true,
-            textStyle = amountStyle.copy(color = signal),
-            cursorBrush = SolidColor(signal),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
-            visualTransformation = remember(symbol) { AmountTransformation(symbol) },
-            modifier = Modifier.fillMaxWidth().focusRequester(focus),
-            decorationBox = { inner ->
-                Box(contentAlignment = Alignment.Center) {
-                    if (value.isEmpty()) {
-                        Text(
-                            text = "$symbol 0",
-                            style = amountStyle,
-                            color = GoalTheme.colors.mute.copy(alpha = 0.4f),
-                        )
-                    }
-                    inner()
-                }
-            },
-        )
     }
 }
 
@@ -445,20 +421,37 @@ private class AmountTransformation(private val symbol: String) : androidx.compos
     }
 }
 
+/** Small rounded tile in the goal's colour with a white icon. */
+@Composable
+private fun IconTile(icon: Int, accent: JarTint) {
+    Box(
+        Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(accent.fill),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.size(17.dp),
+        )
+    }
+}
+
 /** One compact line: label on the left, the typed value on the right. */
 @Composable
-private fun FieldLine(label: String, isError: Boolean, onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
+private fun FieldLine(label: String, isError: Boolean, onClick: () -> Unit, icon: Int, accent: JarTint, content: @Composable RowScope.() -> Unit) {
     Row(
         Modifier.fillMaxWidth().height(58.dp).clickable(onClick = onClick).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        IconTile(icon, accent)
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge,
             color = if (isError) MaterialTheme.colorScheme.error else GoalTheme.colors.mute,
             maxLines = 1,
             softWrap = false,
-            modifier = Modifier.width(104.dp),
+            modifier = Modifier.padding(start = 10.dp).width(96.dp),
         )
         content()
     }
@@ -466,7 +459,7 @@ private fun FieldLine(label: String, isError: Boolean, onClick: () -> Unit, cont
 
 /** Label on the left, value on the right: for dates and short numbers. */
 @Composable
-private fun LineRow(label: String, isError: Boolean, onClick: () -> Unit, value: @Composable RowScope.() -> Unit) {
+private fun LineRow(label: String, isError: Boolean, onClick: () -> Unit, icon: Int, accent: JarTint, value: @Composable RowScope.() -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -475,25 +468,26 @@ private fun LineRow(label: String, isError: Boolean, onClick: () -> Unit, value:
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        IconTile(icon, accent)
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge,
             color = if (isError) MaterialTheme.colorScheme.error else GoalTheme.colors.mute,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.padding(start = 10.dp).weight(1f),
         )
         value()
     }
 }
 
 @Composable
-private fun ValueText(text: String) {
+private fun ValueText(text: String, boxColor: Color = GoalTheme.colors.key) {
     Text(
         text = text,
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.onBackground,
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
-            .background(GoalTheme.colors.key)
+            .background(boxColor)
             .padding(horizontal = 14.dp, vertical = 9.dp),
     )
 }
@@ -507,24 +501,28 @@ private fun TextValue(
     placeholder: String = "",
     endAligned: Boolean = false,
     large: Boolean = false,
+    boxColor: Color = GoalTheme.colors.key,
+    textColor: Color = Color.Unspecified,
+    visualTransformation: androidx.compose.ui.text.input.VisualTransformation = androidx.compose.ui.text.input.VisualTransformation.None,
 ) {
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
         singleLine = true,
         textStyle = MaterialTheme.typography.titleMedium.copy(
-            color = MaterialTheme.colorScheme.onBackground,
+            color = if (textColor == Color.Unspecified) MaterialTheme.colorScheme.onBackground else textColor,
             textAlign = if (endAligned) androidx.compose.ui.text.style.TextAlign.End else androidx.compose.ui.text.style.TextAlign.Unspecified,
         ),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         keyboardOptions = keyboardOptions,
+        visualTransformation = visualTransformation,
         modifier = modifier,
         decorationBox = { inner ->
             Box(
                 Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .background(GoalTheme.colors.key)
+                    .background(boxColor)
                     .padding(horizontal = 14.dp, vertical = 10.dp),
             ) {
                 if (value.isEmpty() && placeholder.isNotEmpty()) {
@@ -576,14 +574,14 @@ private fun ModeItem(
         modifier
             .fillMaxHeight()
             .clip(RoundedCornerShape(9.dp))
-            .background(if (selected) GoalTheme.colors.card else Color.Transparent)
+            .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge,
-            color = if (selected) MaterialTheme.colorScheme.onBackground else GoalTheme.colors.mute,
+            color = if (selected) MaterialTheme.colorScheme.onPrimary else GoalTheme.colors.mute,
         )
     }
 }
