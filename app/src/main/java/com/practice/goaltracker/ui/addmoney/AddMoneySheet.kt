@@ -271,7 +271,8 @@ private fun DetailsCard(
                     onValueChange = onNoteChange,
                     singleLine = true,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(
-                        fontSize = 15.sp,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onBackground,
                         textAlign = TextAlign.End,
                     ),
