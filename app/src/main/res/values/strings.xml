@@ -95,9 +95,9 @@
     <string name="addmoney_today">Today</string>
     <string name="addmoney_note">Note</string>
     <string name="addmoney_note_hint">Add a note (optional)</string>
-    <string name="addmoney_daily_share">Daily share %1$s</string>
-    <string name="addmoney_to_go">%1$s to go</string>
-    <string name="addmoney_reaches_target">Reaches target</string>
+    <string name="addmoney_daily_share">%1$s a day</string>
+    <string name="addmoney_to_go">%1$s left</string>
+    <string name="addmoney_reaches_target">Done</string>
     <string name="addmoney_cta_add">Add %1$s</string>
     <string name="addmoney_cta_withdraw">Withdraw %1$s</string>
     <string name="addmoney_delete">Delete</string>
