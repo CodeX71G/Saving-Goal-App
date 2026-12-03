@@ -468,29 +468,13 @@ private fun TabPill(label: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** Dashed box with an empty jar, shown when the list has no goals. */
+/** An empty jar and one word, shown when the list has no goals. */
 @Composable
 private fun EmptyBox(tab: HomeTab) {
-    val dashColor = GoalTheme.colors.line
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 14.dp)
-            .height(360.dp)
-            .drawBehind {
-                val stroke = 2.dp.toPx()
-                drawRoundRect(
-                    color = dashColor,
-                    topLeft = Offset(stroke / 2f, stroke / 2f),
-                    size = Size(size.width - stroke, size.height - stroke),
-                    cornerRadius = CornerRadius(30.dp.toPx(), 30.dp.toPx()),
-                    style = Stroke(
-                        width = stroke,
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(10.dp.toPx(), 8.dp.toPx())),
-                    ),
-                )
-            }
-            .padding(24.dp),
+            .padding(top = 90.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -504,9 +488,8 @@ private fun EmptyBox(tab: HomeTab) {
                     HomeTab.Archived -> R.string.home_empty_archived
                 },
             ),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onBackground,
+            style = MaterialTheme.typography.titleMedium,
+            color = GoalTheme.colors.mute,
         )
     }
 }
