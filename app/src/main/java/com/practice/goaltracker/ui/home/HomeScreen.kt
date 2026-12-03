@@ -105,7 +105,20 @@ fun HomeContent(
     val sand = colors.sand.background
     ScreenFrame(
         header = {
-            HomeHeader(onDarkModeClick, onRemindersClick)
+            Column {
+                HomeHeader(onDarkModeClick, onRemindersClick)
+                // The Active / Completed switch is part of the header, so there is no loose gap below it.
+                if (!state.isLoading && (state.completedCount > 0 || state.tab == HomeTab.Completed)) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 16.dp, top = 12.dp),
+                    ) {
+                        TabSwitch(state, onTabSelect)
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+            }
         },
         modifier = modifier
             .fillMaxSize()
@@ -135,19 +148,6 @@ fun HomeContent(
                     .verticalScroll(rememberScrollState())
                     .padding(top = top, bottom = bottom),
             ) {
-                // No "My goals" title: the header already says where you are. The Active / Completed
-                // switch only appears once there is a completed goal.
-                if (state.completedCount > 0 || state.tab == HomeTab.Completed) {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 12.dp),
-                    ) {
-                        TabSwitch(state, onTabSelect)
-                    }
-                } else {
-                    Spacer(Modifier.height(10.dp))
-                }
                 if (state.rows.isEmpty()) {
                     EmptyBox(state.tab)
                 } else {
@@ -266,7 +266,7 @@ private fun HomeHeader(onDarkModeClick: () -> Unit, onRemindersClick: () -> Unit
                 Icon(
                     painter = painterResource(R.drawable.ic_nav_goals),
                     contentDescription = null,
-                    tint = colors.lime,
+                    tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(24.dp),
                 )
             }
@@ -289,7 +289,8 @@ private fun CircleIconButton(icon: Int, description: String, onClick: () -> Unit
         Modifier
             .size(48.dp)
             .clip(CircleShape)
-            .background(GoalTheme.colors.card)
+            // Dark mode: a clearly lighter disc than the page, so the icon does not sink into it.
+            .background(if (GoalTheme.colors.isDark) GoalTheme.colors.line else GoalTheme.colors.card)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

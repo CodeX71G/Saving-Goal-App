@@ -237,7 +237,7 @@ private fun CircleIconButton(icon: Int, description: String, onClick: () -> Unit
         Modifier
             .size(48.dp)
             .clip(CircleShape)
-            .background(GoalTheme.colors.card)
+            .background(if (GoalTheme.colors.isDark) GoalTheme.colors.line else GoalTheme.colors.card)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

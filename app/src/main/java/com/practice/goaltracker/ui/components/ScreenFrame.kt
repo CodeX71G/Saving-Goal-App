@@ -46,7 +46,8 @@ fun ScreenFrame(
             Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.background.copy(alpha = 0.92f))
+                // Solid: nothing from the list may show through the header.
+                .background(MaterialTheme.colorScheme.background)
                 .onSizeChanged { headerPx = it.height }
                 .statusBarsPadding(),
         ) {
