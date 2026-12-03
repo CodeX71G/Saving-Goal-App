@@ -289,72 +289,101 @@ private fun CircleIconButton(icon: Int, description: String, onClick: () -> Unit
 @Composable
 private fun Hero(state: DetailUiState, animationsPaused: Boolean) {
     val colors = GoalTheme.colors
+    // Two columns on one grid: the jar, and a ledger as tall as the jar. The amount sits at the
+    // top, the Goal / Left / Time rows sit at the bottom, each row cut by a hairline.
     Row(
         Modifier
             .fillMaxWidth()
+            .height(IntrinsicSize.Min)
             .padding(start = 4.dp, end = 4.dp, top = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(22.dp),
+        horizontalArrangement = Arrangement.spacedBy(24.dp),
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            AnimatedJar(
-                fill = state.fill,
-                tint = state.tint,
-                width = JarDefaults.LargeWidth,
-                bodyHeight = JarDefaults.LargeBodyHeight,
-                expected = if (state.isCompleted) null else state.todayFraction,
-                savedMinor = state.goal?.savedMinor ?: 0L,
-                coinDrop = true,
-                ready = !state.isLoading,
-                paused = animationsPaused,
-            )
-        }
-        Column(Modifier.weight(1f)) {
-            if (state.isCompleted) {
-                GoalReachedPill()
-                Spacer(Modifier.height(12.dp))
+        AnimatedJar(
+            fill = state.fill,
+            tint = state.tint,
+            width = JarDefaults.LargeWidth,
+            bodyHeight = JarDefaults.LargeBodyHeight,
+            expected = if (state.isCompleted) null else state.todayFraction,
+            savedMinor = state.goal?.savedMinor ?: 0L,
+            coinDrop = true,
+            ready = !state.isLoading,
+            paused = animationsPaused,
+        )
+        Column(
+            Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(Modifier.padding(top = 14.dp)) {
+                if (state.isCompleted) {
+                    GoalReachedPill()
+                } else {
+                    Text(
+                        text = stringResource(R.string.detail_saved),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                        color = colors.mute,
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                val big = if (state.savedText.length > 8) 34.sp else 44.sp
+                Text(
+                    text = state.savedText,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontSize = big,
+                        lineHeight = big * 1.1f,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.03).em,
+                    ),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                )
             }
-            val big = if (state.savedText.length > 8) 34.sp else 44.sp
-            Text(
-                text = state.savedText,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontSize = big,
-                    lineHeight = big * 1.1f,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = (-0.03).em,
-                ),
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = stringResource(R.string.home_of_target, state.targetText),
-                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp),
-                color = colors.mute,
-                maxLines = 1,
-            )
-            // A short rule separates the money from the time.
-            Spacer(Modifier.height(16.dp))
-            Box(
-                Modifier
-                    .width(28.dp)
-                    .height(2.dp)
-                    .background(colors.line),
-            )
-            Spacer(Modifier.height(16.dp))
-            Text(
-                text = when {
-                    state.isCompleted -> doneCaption(state)
-                    state.isOverdue -> stringResource(R.string.home_overdue)
-                    state.daysLeft == 0 -> stringResource(R.string.home_due_today)
-                    else -> LocalContext.current.resources
-                        .getQuantityString(R.plurals.home_days_left, state.daysLeft, state.daysLeft)
-                },
-                style = MaterialTheme.typography.titleSmall.copy(fontSize = 16.sp, fontWeight = FontWeight.Medium),
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
-            )
+            Column {
+                LedgerRow(stringResource(R.string.detail_goal), state.targetText)
+                if (state.isCompleted) {
+                    LedgerRow(stringResource(R.string.detail_reached), state.reachedLabel)
+                } else {
+                    LedgerRow(stringResource(R.string.detail_left), state.leftText)
+                    LedgerRow(
+                        stringResource(R.string.detail_time),
+                        when {
+                            state.isOverdue -> stringResource(R.string.home_overdue)
+                            state.daysLeft == 0 -> stringResource(R.string.home_due_today)
+                            else -> LocalContext.current.resources
+                                .getQuantityString(R.plurals.detail_days, state.daysLeft, state.daysLeft)
+                        },
+                    )
+                }
+            }
         }
+    }
+}
+
+/** One line of the ledger: a hairline, then the name on the left and its value on the right. */
+@Composable
+private fun LedgerRow(label: String, value: String) {
+    val colors = GoalTheme.colors
+    Box(Modifier.fillMaxWidth().height(1.dp).background(colors.line))
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(40.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+            color = colors.mute,
+            maxLines = 1,
+        )
+        Spacer(Modifier.weight(1f))
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+        )
     }
 }
 

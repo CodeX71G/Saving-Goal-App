@@ -76,6 +76,15 @@
     <string name="detail_delete">Delete goal</string>
     <string name="detail_deleted">Deleted %1$s</string>
     <string name="detail_undo">Undo</string>
+    <string name="detail_saved">Saved</string>
+    <string name="detail_goal">Goal</string>
+    <string name="detail_left">Left</string>
+    <string name="detail_time">Time</string>
+    <string name="detail_reached">Reached</string>
+    <plurals name="detail_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
     <string name="detail_per_day">per day</string>
     <string name="detail_per_week">per week</string>
     <string name="detail_per_month">per month</string>

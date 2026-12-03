@@ -61,6 +61,7 @@ data class DetailUiState(
     val reachedLabel: String = "",
     val savedText: String = "",
     val targetText: String = "",
+    val leftText: String = "",
     val rates: DetailRates? = null,
     /** Done view: days from start to reaching the target, deposits made, start date text. */
     val daysTaken: Int = 0,
@@ -143,6 +144,7 @@ private fun buildState(
         reachedLabel = goal.completedAt?.let(::reachedDate).orEmpty(),
         savedText = money(goal.savedMinor, currencyCode),
         targetText = money(goal.targetMinor, currencyCode),
+        leftText = money((goal.targetMinor - goal.savedMinor).coerceAtLeast(0L), currencyCode),
         rates = ratesOf(goal, progress, currencyCode),
         daysTaken = completedOn?.let { ChronoUnit.DAYS.between(goal.startDate, it).toInt().coerceAtLeast(0) } ?: 0,
         depositCount = entries.count { it.amountMinor > 0L },
