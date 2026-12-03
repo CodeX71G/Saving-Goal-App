@@ -59,7 +59,7 @@
     <string name="newgoal_days_unit">days</string>
     <string name="newgoal_by_date">By date</string>
     <string name="newgoal_in_days">In days</string>
-    <string name="newgoal_ends_on">ends %1$s</string>
+    <string name="newgoal_ends_on">Ends %1$s</string>
     <string name="newgoal_per_day">%1$s a day</string>
     <string name="newgoal_create">Create goal</string>
     <string name="newgoal_error_name">Enter a name</string>

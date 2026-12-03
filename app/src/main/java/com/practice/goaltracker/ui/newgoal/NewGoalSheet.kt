@@ -166,36 +166,38 @@ fun NewGoalSheetContent(
                     onClick = { pickerFor = DateField.End },
                 ) { ValueText(shortDate(state.byDateEnd)) }
 
-                EndMode.InDays -> LineRow(
-                    label = if (state.endError) stringResource(R.string.newgoal_error_days) else stringResource(R.string.newgoal_days),
-                    isError = state.endError,
-                    onClick = { daysFocus.requestFocus() },
-                ) {
+                EndMode.InDays -> Column {
+                    FieldLine(
+                        label = if (state.endError) stringResource(R.string.newgoal_error_days) else stringResource(R.string.newgoal_days),
+                        isError = state.endError,
+                        onClick = { daysFocus.requestFocus() },
+                    ) {
+                        TextValue(
+                            value = state.days,
+                            onValueChange = onDaysChange,
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Number,
+                                imeAction = ImeAction.Done,
+                            ),
+                            placeholder = "30",
+                            modifier = Modifier.weight(1f).focusRequester(daysFocus),
+                        )
+                        Text(
+                            text = stringResource(R.string.newgoal_days_unit),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = GoalTheme.colors.mute,
+                            modifier = Modifier.padding(start = 10.dp),
+                        )
+                    }
                     val end = state.endDate
                     if (end != null) {
                         Text(
                             text = stringResource(R.string.newgoal_ends_on, shortDate(end)),
                             style = MaterialTheme.typography.bodyMedium,
                             color = GoalTheme.colors.mute,
-                            modifier = Modifier.padding(end = 12.dp),
+                            modifier = Modifier.padding(start = 120.dp, bottom = 12.dp),
                         )
                     }
-                    TextValue(
-                        value = state.days,
-                        onValueChange = onDaysChange,
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Number,
-                            imeAction = ImeAction.Done,
-                        ),
-                        placeholder = "30",
-                        modifier = Modifier.width(72.dp).focusRequester(daysFocus),
-                    )
-                    Text(
-                        text = stringResource(R.string.newgoal_days_unit),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = GoalTheme.colors.mute,
-                        modifier = Modifier.padding(start = 6.dp),
-                    )
                 }
             }
         }
@@ -374,6 +376,8 @@ private fun FieldLine(label: String, isError: Boolean, onClick: () -> Unit, cont
             text = label,
             style = MaterialTheme.typography.bodyLarge,
             color = if (isError) MaterialTheme.colorScheme.error else GoalTheme.colors.mute,
+            maxLines = 1,
+            softWrap = false,
             modifier = Modifier.width(104.dp),
         )
         content()
