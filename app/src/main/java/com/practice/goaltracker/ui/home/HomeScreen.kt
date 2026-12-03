@@ -385,26 +385,12 @@ private fun HomeHeader(onDarkModeClick: () -> Unit, onRemindersClick: () -> Unit
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(
-                Modifier
-                    .size(42.dp)
-                    .background(BrandLight, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_nav_goals),
-                    contentDescription = null,
-                    tint = OnBrandLight,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-        }
+        Text(
+            text = stringResource(R.string.app_name),
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CircleIconButton(R.drawable.ic_dark_mode, stringResource(R.string.home_dark_mode), onDarkModeClick)
         }
