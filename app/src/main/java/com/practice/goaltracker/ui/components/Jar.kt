@@ -3,6 +3,7 @@ package com.practice.goaltracker.ui.components
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -85,6 +86,7 @@ internal fun JarCanvas(
     val gold = colors.gold
     val lineColor = MaterialTheme.colorScheme.onBackground
     val isDark = colors.isDark
+    val coinCache = remember { CoinCache() }
 
     val w = width.value
     val bodyH = bodyHeight.value
@@ -112,8 +114,51 @@ internal fun JarCanvas(
                 neckGlass = if (isDark) lerp(jarTint.background, jarTint.ink, 0.32f) else lerp(jarTint.background, Color.White, 0.40f),
                 line = lineColor,
                 gold = gold,
+                coinCache = coinCache,
             )
         }
+    }
+}
+
+
+/** One pre-drawn coin picture per size, so a pile of coins costs one image draw each, not ten shapes. */
+internal class CoinCache {
+    var w = 0f
+    var h = 0f
+    var t = 0f
+    var d = 0f
+    var colors: GoldCoinColors? = null
+    var image: androidx.compose.ui.graphics.ImageBitmap? = null
+}
+
+private const val COIN_PAD = 2f
+
+private fun DrawScope.drawCoinFast(cache: CoinCache, x: Float, top: Float, w: Float, h: Float, t: Float, g: GoldCoinColors, alpha: Float = 1f) {
+    val d = density
+    if (cache.image == null || cache.w != w || cache.h != h || cache.t != t || cache.d != d || cache.colors !== g) {
+        val wPx = kotlin.math.ceil((w + 2 * COIN_PAD) * d).toInt().coerceAtLeast(1)
+        val hPx = kotlin.math.ceil((h + t + 1f + 2 * COIN_PAD) * d).toInt().coerceAtLeast(1)
+        val bitmap = androidx.compose.ui.graphics.ImageBitmap(wPx, hPx)
+        val canvas = androidx.compose.ui.graphics.Canvas(bitmap)
+        androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(
+            androidx.compose.ui.unit.Density(d),
+            androidx.compose.ui.unit.LayoutDirection.Ltr,
+            canvas,
+            Size(wPx.toFloat(), hPx.toFloat()),
+        ) {
+            scale(d, d, pivot = Offset.Zero) { drawCoin(COIN_PAD, COIN_PAD + t, w, h, t, g) }
+        }
+        cache.image = bitmap
+        cache.w = w
+        cache.h = h
+        cache.t = t
+        cache.d = d
+        cache.colors = g
+    }
+    val image = cache.image ?: return
+    // The scope is scaled to dp; undo that so the picture lands on whole device pixels.
+    scale(1f / d, 1f / d, pivot = Offset.Zero) {
+        drawImage(image, Offset((x - COIN_PAD) * d, (top - t - COIN_PAD) * d), alpha = alpha)
     }
 }
 
@@ -135,6 +180,7 @@ private fun DrawScope.drawJar(
     neckGlass: Color,
     line: Color,
     gold: GoldCoinColors,
+    coinCache: CoinCache,
 ) {
     val mini = w < 30f
     val bw = if (mini) 1.5f else 2f
@@ -167,7 +213,7 @@ private fun DrawScope.drawJar(
     val ih = bodyH - 2 * bw
     clipPath(bodyPath) {
         translate(bw, bodyTop + bw) {
-            drawCoins(iw, ih, fill, gold)
+            drawCoins(iw, ih, fill, gold, coinCache)
 
             if (expected != null) {
                 val y = ih * (1f - expected) - 0.75f
@@ -212,7 +258,7 @@ private fun DrawScope.drawJar(
             val q = dropProgress * span - COIN_GAP * k
             if (q <= 0f || q >= 1f) continue
             val shift = ((k * 37) % 5 - 2) * iw * 0.07f
-            drawFallingCoin(w, bodyTop + bw, iw, ih, dropFromFill, q, gold, leaving, shift)
+            drawFallingCoin(w, bodyTop + bw, iw, ih, dropFromFill, q, gold, coinCache, leaving, shift)
         }
     }
 
@@ -240,6 +286,7 @@ private fun DrawScope.drawFallingCoin(
     fromFill: Float,
     q: Float,
     gold: GoldCoinColors,
+    cache: CoinCache,
     leaving: Boolean = false,
     xShift: Float = 0f,
 ) {
@@ -264,17 +311,7 @@ private fun DrawScope.drawFallingCoin(
         top = landTop + ch * 0.3f * s
         alpha = 1f - ((s - 0.1f) / 0.8f).coerceIn(0f, 1f)
     }
-    if (alpha >= 1f) {
-        drawCoin(x, top, cw, ch, t, gold)
-    } else if (alpha > 0f) {
-        val paint = Paint().also { it.alpha = alpha }
-        val bounds = Rect(x - 2f, top - t - 2f, x + cw + 2f, top + ch + 2f)
-        drawIntoCanvas { canvas ->
-            canvas.saveLayer(bounds, paint)
-            drawCoin(x, top, cw, ch, t, gold)
-            canvas.restore()
-        }
-    }
+    if (alpha > 0f) drawCoinFast(cache, x, top, cw, ch, t, gold, alpha)
 }
 
 /** Share of the drop animation spent falling; the rest is settling. */
@@ -288,7 +325,7 @@ internal const val COIN_GAP = 0.22f
  * the jar holds [capacity] coins when full, and any saved amount above zero shows at least one
  * coin, so a small deposit always makes the pile visibly bigger.
  */
-private fun DrawScope.drawCoins(iw: Float, ih: Float, fill: Float, gold: GoldCoinColors) {
+private fun DrawScope.drawCoins(iw: Float, ih: Float, fill: Float, gold: GoldCoinColors, cache: CoinCache) {
     if (fill <= 0f) return
     val cw = max(10f, iw * 0.34f)
     val ch = cw * 0.40f
@@ -312,7 +349,7 @@ private fun DrawScope.drawCoins(iw: Float, ih: Float, fill: Float, gold: GoldCoi
     val capacity = xs.size
     val count = kotlin.math.ceil(fill.coerceIn(0f, 1f) * capacity).toInt().coerceIn(1, capacity)
     for (i in 0 until count) {
-        drawCoin(xs[i], ih - ys[i] - ch, cw, ch, t, gold)
+        drawCoinFast(cache, xs[i], ih - ys[i] - ch, cw, ch, t, gold)
     }
 }
 

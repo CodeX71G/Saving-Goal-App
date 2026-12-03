@@ -16,6 +16,7 @@ import com.practice.goaltracker.ui.theme.JarTintKey
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
@@ -76,7 +77,7 @@ class DetailViewModel(
     private val goalId: String,
 ) : ViewModel() {
 
-    val uiState: StateFlow<DetailUiState> = combine(
+    private val stateFlow = combine(
         goals.observeGoal(goalId),
         goals.observeEntries(goalId),
         settings.settings,
@@ -86,7 +87,15 @@ class DetailViewModel(
         } else {
             buildState(goal, entries, appSettings.currencyCode, LocalDate.now())
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DetailUiState())
+    }
+
+    // The first picture is built before the screen draws, so opening a goal never shows a blank
+    // screen first (a small local read, already warm from the list).
+    val uiState: StateFlow<DetailUiState> = stateFlow.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5_000),
+        runCatching { kotlinx.coroutines.runBlocking { stateFlow.first() } }.getOrDefault(DetailUiState()),
+    )
 
     fun togglePin() {
         val goal = uiState.value.goal ?: return
