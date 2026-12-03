@@ -293,7 +293,7 @@ private fun Hero(state: DetailUiState, animationsPaused: Boolean) {
         Modifier
             .fillMaxWidth()
             .padding(start = 4.dp, end = 4.dp, top = 6.dp),
-        verticalAlignment = Alignment.Bottom,
+        verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(22.dp),
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -309,34 +309,39 @@ private fun Hero(state: DetailUiState, animationsPaused: Boolean) {
                 paused = animationsPaused,
             )
         }
-        Column(
-            Modifier
-                .weight(1f)
-                .padding(bottom = 14.dp),
-        ) {
+        Column(Modifier.weight(1f)) {
             if (state.isCompleted) {
                 GoalReachedPill()
                 Spacer(Modifier.height(12.dp))
             }
-            val big = if (state.savedText.length > 8) 32.sp else 40.sp
+            val big = if (state.savedText.length > 8) 34.sp else 44.sp
             Text(
                 text = state.savedText,
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontSize = big,
                     lineHeight = big * 1.1f,
-                    fontWeight = FontWeight.Medium,
-                    letterSpacing = (-0.035).em,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.03).em,
                 ),
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
             )
+            Spacer(Modifier.height(2.dp))
             Text(
                 text = stringResource(R.string.home_of_target, state.targetText),
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp),
                 color = colors.mute,
                 maxLines = 1,
             )
-            Spacer(Modifier.height(10.dp))
+            // A short rule separates the money from the time.
+            Spacer(Modifier.height(16.dp))
+            Box(
+                Modifier
+                    .width(28.dp)
+                    .height(2.dp)
+                    .background(colors.line),
+            )
+            Spacer(Modifier.height(16.dp))
             Text(
                 text = when {
                     state.isCompleted -> doneCaption(state)
@@ -345,8 +350,8 @@ private fun Hero(state: DetailUiState, animationsPaused: Boolean) {
                     else -> LocalContext.current.resources
                         .getQuantityString(R.plurals.home_days_left, state.daysLeft, state.daysLeft)
                 },
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
-                color = colors.mute,
+                style = MaterialTheme.typography.titleSmall.copy(fontSize = 16.sp, fontWeight = FontWeight.Medium),
+                color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
             )
         }
