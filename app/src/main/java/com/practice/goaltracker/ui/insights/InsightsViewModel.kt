@@ -47,6 +47,10 @@ data class GoalSavedRow(
 data class InsightsUiState(
     val isLoading: Boolean = true,
     val rangeMonths: Int = 6,
+    val rangeFirst: YearMonth = YearMonth.now().minusMonths(5),
+    val rangeLast: YearMonth = YearMonth.now(),
+    /** True for the 1, 3, 6, 12 month choices that end this month. False for a picked From / To range. */
+    val isPreset: Boolean = true,
     /** "Jun – Nov" */
     val rangeText: String = "",
     val totalText: String = "",
@@ -60,12 +64,14 @@ class InsightsViewModel(
     private val settings: SettingsRepository,
 ) : ViewModel() {
 
-    private val rangeMonths = MutableStateFlow(6)
+    private val range = MutableStateFlow(YearMonth.now().minusMonths(5) to YearMonth.now())
     private val selectedMonth = MutableStateFlow<YearMonth?>(null)
 
-    val uiState: StateFlow<InsightsUiState> = rangeMonths.flatMapLatest { months ->
-        val last = YearMonth.now()
-        val first = last.minusMonths((months - 1).toLong())
+    val uiState: StateFlow<InsightsUiState> = range.flatMapLatest { (first, last) ->
+        val months = (java.time.temporal.ChronoUnit.MONTHS.between(first, last).toInt() + 1).coerceIn(1, MAX_MONTHS)
+        val now = YearMonth.now()
+        val crossesYears = first.year != last.year
+        val isPreset = last == now && months in listOf(1, 3, 6, 12)
         combine(
             goals.observeEntriesBetween(first.atDay(1), last.atEndOfMonth()),
             goals.observeAllGoals(),
@@ -79,7 +85,11 @@ class InsightsViewModel(
                 .mapValues { (_, list) -> list.sumOf { it.amountMinor } }
             val monthList = (0 until months).map { first.plusMonths(it.toLong()) }
             val biggest = monthList.maxOf { perMonth[it] ?: 0L }.coerceAtLeast(0L)
-            val monthName = DateTimeFormatter.ofPattern("MMM", Locale.getDefault())
+            val monthName = DateTimeFormatter.ofPattern(if (crossesYears) "MMM yy" else "MMM", Locale.getDefault())
+            val rangeName = DateTimeFormatter.ofPattern(
+                if (first.year == now.year && last.year == now.year) "MMM" else "MMM yyyy",
+                Locale.getDefault(),
+            )
             val bars = monthList.map { month ->
                 val amount = perMonth[month] ?: 0L
                 val coins = if (amount <= 0L || biggest == 0L) {
@@ -113,7 +123,10 @@ class InsightsViewModel(
             InsightsUiState(
                 isLoading = false,
                 rangeMonths = monthList.size,
-                rangeText = "${first.format(monthName)} – ${last.format(monthName)}",
+                rangeFirst = first,
+                rangeLast = last,
+                isPreset = isPreset,
+                rangeText = if (first == last) first.format(rangeName) else "${first.format(rangeName)} – ${last.format(rangeName)}",
                 totalText = money(perMonth.values.sum(), currency),
                 bars = bars,
                 goals = rows,
@@ -125,11 +138,22 @@ class InsightsViewModel(
         selectedMonth.value = month
     }
 
+    /** Last [months] months, ending this month. */
     fun setRange(months: Int) {
-        rangeMonths.value = months
+        val last = YearMonth.now()
+        range.value = last.minusMonths((months.coerceIn(1, MAX_MONTHS) - 1).toLong()) to last
+    }
+
+    /** Any From..To months, for example Jan to Jul, or one month with From = To. */
+    fun setCustomRange(first: YearMonth, last: YearMonth) {
+        if (last.isBefore(first)) return
+        val capped = if (java.time.temporal.ChronoUnit.MONTHS.between(first, last) >= MAX_MONTHS) last.minusMonths((MAX_MONTHS - 1).toLong()) else first
+        range.value = capped to last
     }
 
     companion object {
+        const val MAX_MONTHS = 60
+
         fun factory(container: AppContainer) = viewModelFactory {
             initializer { InsightsViewModel(container.goalRepository, container.settingsRepository) }
         }

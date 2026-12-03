@@ -123,7 +123,9 @@
     <string name="insights_range_months">%1$d months</string>
     <string name="insights_range_one">1 month</string>
     <string name="insights_range_custom">Custom…</string>
-    <string name="insights_range_custom_title">Number of months</string>
+    <string name="insights_range_custom_title">Pick months</string>
+    <string name="insights_range_from">From</string>
+    <string name="insights_range_to">To</string>
     <string name="insights_range_unit">months</string>
     <!-- Calendar -->
     <string name="calendar_previous_month">Previous month</string>

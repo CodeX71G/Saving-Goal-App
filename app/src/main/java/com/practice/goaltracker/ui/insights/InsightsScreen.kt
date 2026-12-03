@@ -64,6 +64,8 @@ import com.practice.goaltracker.ui.theme.GoalTheme
 import com.practice.goaltracker.ui.theme.GoalTrackerTheme
 import com.practice.goaltracker.ui.theme.JarTintKey
 import java.time.YearMonth
+import java.util.Locale
+import java.time.format.DateTimeFormatter
 
 /** The Insights tab: coin stacks per month and what each goal has saved. */
 @Composable
@@ -75,6 +77,7 @@ fun InsightsScreen(modifier: Modifier = Modifier) {
         state = state,
         onMonthClick = viewModel::selectMonth,
         onRangeChange = viewModel::setRange,
+        onCustomRange = viewModel::setCustomRange,
         modifier = modifier,
     )
 }
@@ -85,6 +88,7 @@ fun InsightsContent(
     onMonthClick: (YearMonth) -> Unit,
     onRangeChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    onCustomRange: (YearMonth, YearMonth) -> Unit = { _, _ -> },
 ) {
     val colors = GoalTheme.colors
     val sage = colors.sage.background
@@ -103,7 +107,7 @@ fun InsightsContent(
                     style = MaterialTheme.typography.headlineLarge,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
-                RangeButton(state.rangeMonths, onRangeChange)
+                RangeButton(state, onRangeChange, onCustomRange)
             }
         },
         modifier = modifier
@@ -143,7 +147,8 @@ fun InsightsContent(
 }
 
 @Composable
-private fun RangeButton(months: Int, onRangeChange: (Int) -> Unit) {
+private fun RangeButton(state: InsightsUiState, onRangeChange: (Int) -> Unit, onCustomRange: (YearMonth, YearMonth) -> Unit) {
+    val months = state.rangeMonths
     var open by remember { mutableStateOf(false) }
     var custom by remember { mutableStateOf(false) }
     Box {
@@ -158,7 +163,7 @@ private fun RangeButton(months: Int, onRangeChange: (Int) -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
-                text = rangeLabel(months),
+                text = if (state.isPreset) rangeLabel(months) else state.rangeText,
                 style = MaterialTheme.typography.titleSmall.copy(fontSize = MaterialTheme.typography.bodyMedium.fontSize),
                 color = MaterialTheme.colorScheme.onBackground,
             )
@@ -171,9 +176,10 @@ private fun RangeButton(months: Int, onRangeChange: (Int) -> Unit) {
         }
         if (custom) {
             CustomRangeDialog(
-                initial = months,
+                first = state.rangeFirst,
+                last = state.rangeLast,
                 onDismiss = { custom = false },
-                onPick = { custom = false; onRangeChange(it) },
+                onPick = { from, to -> custom = false; onCustomRange(from, to) },
             )
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -201,31 +207,71 @@ private fun RangeButton(months: Int, onRangeChange: (Int) -> Unit) {
 private fun rangeLabel(months: Int): String =
     if (months == 1) stringResource(R.string.insights_range_one) else stringResource(R.string.insights_range_months, months)
 
-/** Asks for any number of months, 1 to 60. */
+/** Pick a From month and a To month (same month is fine), each with its year. */
 @Composable
-private fun CustomRangeDialog(initial: Int, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
-    var text by remember { mutableStateOf(initial.toString()) }
-    val value = text.toIntOrNull()?.takeIf { it in 1..60 }
+private fun CustomRangeDialog(
+    first: YearMonth,
+    last: YearMonth,
+    onDismiss: () -> Unit,
+    onPick: (YearMonth, YearMonth) -> Unit,
+) {
+    var from by remember { mutableStateOf(first) }
+    var to by remember { mutableStateOf(last) }
+    val valid = !to.isBefore(from) && java.time.temporal.ChronoUnit.MONTHS.between(from, to) < InsightsViewModel.MAX_MONTHS
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.insights_range_custom_title)) },
         text = {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it.filter(Char::isDigit).take(2) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                suffix = { Text(stringResource(R.string.insights_range_unit)) },
-                isError = value == null,
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                MonthStepper(stringResource(R.string.insights_range_from), from, !valid) { from = it }
+                MonthStepper(stringResource(R.string.insights_range_to), to, !valid) { to = it }
+            }
         },
         confirmButton = {
-            TextButton(enabled = value != null, onClick = { value?.let(onPick) }) {
-                Text(stringResource(R.string.action_ok))
-            }
+            TextButton(enabled = valid, onClick = { onPick(from, to) }) { Text(stringResource(R.string.action_ok)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
+}
+
+@Composable
+private fun MonthStepper(label: String, value: YearMonth, isError: Boolean, onChange: (YearMonth) -> Unit) {
+    val formatter = remember { DateTimeFormatter.ofPattern("MMM yyyy", Locale.getDefault()) }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = GoalTheme.colors.mute,
+            modifier = Modifier.width(48.dp),
+        )
+        StepButton(R.drawable.ic_chevron_left) { onChange(value.minusMonths(1)) }
+        Text(
+            text = value.format(formatter),
+            style = MaterialTheme.typography.titleMedium,
+            color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onBackground,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.width(112.dp),
+        )
+        StepButton(R.drawable.ic_chevron_right) { onChange(value.plusMonths(1)) }
+    }
+}
+
+@Composable
+private fun StepButton(icon: Int, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(40.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.size(22.dp),
+        )
+    }
 }
 
 @Composable
