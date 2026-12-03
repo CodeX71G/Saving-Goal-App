@@ -76,6 +76,18 @@
     <string name="unarchive_confirm_title">Bring this goal back?</string>
     <string name="unarchive_confirm_text">“%1$s” goes back to your active goals.</string>
     <string name="action_keep">Keep</string>
+    <string name="action_got_it">Got it</string>
+    <string name="notice_lock_on_title">App lock is on</string>
+    <string name="notice_lock_on_text">Goal Tracker will ask for your fingerprint or screen lock each time you open it.</string>
+    <string name="notice_reminders_on_title">Reminders are on</string>
+    <string name="notice_reminders_on_text">You will get a reminder every day at %1$s.</string>
+    <string name="notice_backup_done_title">Backup saved</string>
+    <string name="notice_backup_done_text">Your goals and entries are saved in the file you chose.</string>
+    <string name="notice_backup_failed_title">Backup failed</string>
+    <string name="notice_failed_text">Something went wrong. Please try again.</string>
+    <string name="notice_restore_done_title">Restore complete</string>
+    <string name="notice_restore_done_text">%1$d goals and %2$d entries were added.</string>
+    <string name="notice_restore_failed_title">Restore failed</string>
     <string name="home_unarchived">Unarchived %1$s</string>
     <!-- Goal detail -->
     <string name="detail_back">Back</string>

@@ -84,6 +84,13 @@ import java.time.format.FormatStyle
 
 private enum class PendingAction { EnableReminders, SendTest }
 
+private class SettingsNotice(
+    val icon: Int,
+    val tone: com.practice.goaltracker.ui.components.NoticeTone,
+    val title: String,
+    val message: String,
+)
+
 /** The Settings tab: theme, reminders, currency, about. Every choice is saved the moment it is tapped. */
 @Composable
 fun SettingsScreen(modifier: Modifier = Modifier) {
@@ -91,6 +98,17 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
     val viewModel: SettingsViewModel = viewModel(viewModelStoreOwner = androidx.activity.compose.LocalActivity.current as androidx.activity.ComponentActivity, factory = SettingsViewModel.factory(app.container))
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    // A short popup after something worked (or failed).
+    var notice by remember { mutableStateOf<SettingsNotice?>(null) }
+    notice?.let { n ->
+        com.practice.goaltracker.ui.components.NoticeDialog(
+            icon = n.icon,
+            tone = n.tone,
+            title = n.title,
+            message = n.message,
+            onDismiss = { notice = null },
+        )
+    }
     val version = remember {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
             .getOrNull()
@@ -102,6 +120,15 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         when (action) {
             PendingAction.EnableReminders -> {
                 viewModel.setRemindersEnabled(true)
+                notice = SettingsNotice(
+                    icon = R.drawable.ic_notifications,
+                    tone = com.practice.goaltracker.ui.components.NoticeTone.Success,
+                    title = context.getString(R.string.notice_reminders_on_title),
+                    message = context.getString(
+                        R.string.notice_reminders_on_text,
+                        DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(state.reminderTime),
+                    ),
+                )
                 // Android 12+: exact alarms need the user's OK in a system page, or reminders can be late.
                 if (!app.container.reminderScheduler.canScheduleExact()) {
                     runCatching {
@@ -134,23 +161,42 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
     val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) {
             viewModel.backup(context.contentResolver, uri) { ok ->
-                Toast.makeText(
-                    context,
-                    if (ok) R.string.settings_backup_done else R.string.settings_backup_failed,
-                    Toast.LENGTH_SHORT,
-                ).show()
+                notice = if (ok) {
+                    SettingsNotice(
+                        R.drawable.ic_check_circle,
+                        com.practice.goaltracker.ui.components.NoticeTone.Success,
+                        context.getString(R.string.notice_backup_done_title),
+                        context.getString(R.string.notice_backup_done_text),
+                    )
+                } else {
+                    SettingsNotice(
+                        R.drawable.ic_info,
+                        com.practice.goaltracker.ui.components.NoticeTone.Error,
+                        context.getString(R.string.notice_backup_failed_title),
+                        context.getString(R.string.notice_failed_text),
+                    )
+                }
             }
         }
     }
     val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             viewModel.restore(context.contentResolver, uri) { result ->
-                val message = if (result == null) {
-                    context.getString(R.string.settings_restore_failed)
+                notice = if (result == null) {
+                    SettingsNotice(
+                        R.drawable.ic_info,
+                        com.practice.goaltracker.ui.components.NoticeTone.Error,
+                        context.getString(R.string.notice_restore_failed_title),
+                        context.getString(R.string.settings_restore_failed),
+                    )
                 } else {
-                    context.getString(R.string.settings_restore_done, result.goals, result.entries)
+                    SettingsNotice(
+                        R.drawable.ic_replay,
+                        com.practice.goaltracker.ui.components.NoticeTone.Success,
+                        context.getString(R.string.notice_restore_done_title),
+                        context.getString(R.string.notice_restore_done_text, result.goals, result.entries),
+                    )
                 }
-                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -173,6 +219,14 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                 Toast.makeText(context, R.string.settings_lock_needs_screen_lock, Toast.LENGTH_LONG).show()
             } else {
                 viewModel.setAppLock(on)
+                if (on) {
+                    notice = SettingsNotice(
+                        R.drawable.ic_lock,
+                        com.practice.goaltracker.ui.components.NoticeTone.Success,
+                        context.getString(R.string.notice_lock_on_title),
+                        context.getString(R.string.notice_lock_on_text),
+                    )
+                }
             }
         },
         modifier = modifier,
