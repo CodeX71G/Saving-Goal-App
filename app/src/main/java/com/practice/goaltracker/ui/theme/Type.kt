@@ -2,12 +2,20 @@ package com.practice.goaltracker.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
+import com.practice.goaltracker.R
 
-// Roboto is the system font on Android, so FontFamily.Default is Roboto.
+// Inter, bundled in res/font so every phone shows the same letters.
+private val Inter = FontFamily(
+    Font(R.font.inter_regular, FontWeight.Normal),
+    Font(R.font.inter_medium, FontWeight.Medium),
+    Font(R.font.inter_semibold, FontWeight.SemiBold),
+    Font(R.font.inter_bold, FontWeight.Bold),
+)
 // Every style uses tabular figures ("tnum") so money and dates never jump.
 
 private fun style(
@@ -16,7 +24,7 @@ private fun style(
     weight: FontWeight,
     tracking: TextUnit,
 ) = TextStyle(
-    fontFamily = FontFamily.Default,
+    fontFamily = Inter,
     fontWeight = weight,
     fontSize = size.sp,
     lineHeight = line.sp,
