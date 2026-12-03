@@ -315,13 +315,20 @@ private fun Hero(state: DetailUiState, animationsPaused: Boolean) {
                 .fillMaxHeight(),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Column(Modifier.padding(top = 14.dp)) {
+            Column {
                 if (state.isCompleted) {
                     GoalReachedPill()
                 } else {
                     Text(
                         text = stringResource(R.string.detail_saved),
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontSize = 14.sp,
+                            lineHeight = 14.sp,
+                            lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
+                                androidx.compose.ui.text.style.LineHeightStyle.Alignment.Top,
+                                androidx.compose.ui.text.style.LineHeightStyle.Trim.Both,
+                            ),
+                        ),
                         color = colors.mute,
                     )
                 }
