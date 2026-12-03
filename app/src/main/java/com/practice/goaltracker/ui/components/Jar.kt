@@ -121,7 +121,34 @@ internal fun JarCanvas(
 }
 
 
-/** One pre-drawn coin picture per size, so a pile of coins costs one image draw each, not ten shapes. */
+/** The coin pictures, one per size, shared by every jar so they are drawn once. */
+private object CoinPictures {
+    private data class Key(val w: Float, val h: Float, val t: Float, val d: Float, val colors: GoldCoinColors)
+
+    private val map = HashMap<Key, androidx.compose.ui.graphics.ImageBitmap>()
+
+    fun get(w: Float, h: Float, t: Float, d: Float, g: GoldCoinColors): androidx.compose.ui.graphics.ImageBitmap {
+        val key = Key(w, h, t, d, g)
+        map[key]?.let { return it }
+        val wPx = kotlin.math.ceil((w + 2 * COIN_PAD) * d).toInt().coerceAtLeast(1)
+        val hPx = kotlin.math.ceil((h + t + 1f + 2 * COIN_PAD) * d).toInt().coerceAtLeast(1)
+        val bitmap = androidx.compose.ui.graphics.ImageBitmap(wPx, hPx)
+        val canvas = androidx.compose.ui.graphics.Canvas(bitmap)
+        androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(
+            androidx.compose.ui.unit.Density(d),
+            androidx.compose.ui.unit.LayoutDirection.Ltr,
+            canvas,
+            Size(wPx.toFloat(), hPx.toFloat()),
+        ) {
+            scale(d, d, pivot = Offset.Zero) { drawCoin(COIN_PAD, COIN_PAD + t, w, h, t, g) }
+        }
+        if (map.size > 24) map.clear()
+        map[key] = bitmap
+        return bitmap
+    }
+}
+
+/** Remembers the last picture a jar used, so the shared lookup runs only when the size changes. */
 internal class CoinCache {
     var w = 0f
     var h = 0f
@@ -136,19 +163,7 @@ private const val COIN_PAD = 2f
 private fun DrawScope.drawCoinFast(cache: CoinCache, x: Float, top: Float, w: Float, h: Float, t: Float, g: GoldCoinColors, alpha: Float = 1f) {
     val d = density
     if (cache.image == null || cache.w != w || cache.h != h || cache.t != t || cache.d != d || cache.colors !== g) {
-        val wPx = kotlin.math.ceil((w + 2 * COIN_PAD) * d).toInt().coerceAtLeast(1)
-        val hPx = kotlin.math.ceil((h + t + 1f + 2 * COIN_PAD) * d).toInt().coerceAtLeast(1)
-        val bitmap = androidx.compose.ui.graphics.ImageBitmap(wPx, hPx)
-        val canvas = androidx.compose.ui.graphics.Canvas(bitmap)
-        androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(
-            androidx.compose.ui.unit.Density(d),
-            androidx.compose.ui.unit.LayoutDirection.Ltr,
-            canvas,
-            Size(wPx.toFloat(), hPx.toFloat()),
-        ) {
-            scale(d, d, pivot = Offset.Zero) { drawCoin(COIN_PAD, COIN_PAD + t, w, h, t, g) }
-        }
-        cache.image = bitmap
+        cache.image = CoinPictures.get(w, h, t, d, g)
         cache.w = w
         cache.h = h
         cache.t = t

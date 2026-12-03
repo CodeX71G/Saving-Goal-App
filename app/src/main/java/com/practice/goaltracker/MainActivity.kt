@@ -29,11 +29,12 @@ class MainActivity : ComponentActivity() {
     /** False until the user passes the phone's screen lock; only matters when App lock is on. */
     private var unlocked by mutableStateOf(false)
     private var stoppedAt = 0L
+    private var lockEnabled = false
 
     override fun onStart() {
         super.onStart()
         // Lock again if the app was away for more than 15 seconds.
-        if (stoppedAt != 0L && SystemClock.elapsedRealtime() - stoppedAt > 15_000L) unlocked = false
+        if (lockEnabled && stoppedAt != 0L && SystemClock.elapsedRealtime() - stoppedAt > 15_000L) unlocked = false
     }
 
     override fun onStop() {
@@ -60,6 +61,11 @@ class MainActivity : ComponentActivity() {
             }
             val lockOn by remember { settings.settings.map { it.appLockEnabled as Boolean? } }
                 .collectAsStateWithLifecycle(initialValue = null)
+            // Lock off: nothing to ask. Turning it on in Settings must not lock the user out at once.
+            androidx.compose.runtime.LaunchedEffect(lockOn) {
+                lockEnabled = lockOn == true
+                if (lockOn == false) unlocked = true
+            }
             GoalTrackerTheme(darkTheme = darkTheme) {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                     // The app is built underneath the lock page, so unlocking only fades the

@@ -29,6 +29,16 @@ android {
                 "proguard-rules.pro"
             )
         }
+        // Fast build for checking smoothness on a phone: optimised like a store build, signed with
+        // the debug key so it installs from Android Studio. Pick it in Build Variants.
+        create("smooth") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            isMinifyEnabled = true
+            isShrinkResources = false
+            isDebuggable = false
+            matchingFallbacks += listOf("release")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11

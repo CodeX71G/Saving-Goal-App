@@ -469,9 +469,20 @@ private fun SettingsRow(
 /** Green track and lime thumb, like the canvas. */
 @Composable
 private fun ReminderSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    // Moves at once when touched; the saved value (which arrives a moment later) takes over after.
+    var shown by remember { mutableStateOf(checked) }
+    androidx.compose.runtime.LaunchedEffect(checked, shown) {
+        if (shown != checked) {
+            kotlinx.coroutines.delay(700)
+            shown = checked
+        }
+    }
     Switch(
-        checked = checked,
-        onCheckedChange = onCheckedChange,
+        checked = shown,
+        onCheckedChange = {
+            shown = it
+            onCheckedChange(it)
+        },
         colors = SwitchDefaults.colors(
             checkedThumbColor = com.practice.goaltracker.ui.theme.LightGoalColors.lime,
             checkedTrackColor = com.practice.goaltracker.ui.theme.BrandLight,
