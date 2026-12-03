@@ -1,5 +1,14 @@
 package com.practice.goaltracker.ui.home
 
+import androidx.compose.foundation.ScrollState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+
 import com.practice.goaltracker.ui.theme.BrandLight
 import com.practice.goaltracker.ui.theme.CardLight
 import com.practice.goaltracker.ui.theme.InkLight
@@ -150,10 +159,18 @@ fun HomeContent(
             },
     ) { top, bottom ->
         if (!state.isLoading) {
+            val scroll = rememberScrollState()
+            // Window top and bottom of the list area; used to scroll while a row is being dragged.
+            val viewport = remember { FloatArray(2) }
             Column(
                 Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .onGloballyPositioned {
+                        val b = it.boundsInWindow()
+                        viewport[0] = b.top
+                        viewport[1] = b.bottom
+                    }
+                    .verticalScroll(scroll)
                     .padding(top = top, bottom = bottom),
             ) {
                 if (state.rows.isEmpty()) {
@@ -171,6 +188,10 @@ fun HomeContent(
                             onGoalClick = onGoalClick,
                             onReorder = onReorder,
                             onQuickAdd = onQuickAdd,
+                            scroll = scroll,
+                            viewport = viewport,
+                            topInset = top,
+                            bottomInset = bottom,
                         )
                     }
                     Spacer(Modifier.height(24.dp))
@@ -191,6 +212,10 @@ private fun ReorderableRows(
     onGoalClick: (String) -> Unit,
     onReorder: (List<String>) -> Unit,
     onQuickAdd: (String) -> Unit,
+    scroll: ScrollState,
+    viewport: FloatArray,
+    topInset: Dp,
+    bottomInset: Dp,
 ) {
     var moved by remember { mutableStateOf(false) }
     var order by remember(rows) { mutableStateOf(rows.map { it.id }) }
@@ -199,6 +224,52 @@ private fun ReorderableRows(
     val heights = remember { mutableMapOf<String, Int>() }
     val byId = rows.associateBy { it.id }
     val haptics = LocalHapticFeedback.current
+    val rowTops = remember { mutableMapOf<String, Float>() }
+    val density = LocalDensity.current
+
+    // Moves the dragged row past as many neighbours as the finger has crossed, so it can go
+    // all the way to the top or the bottom in one drag.
+    fun settle(id: String) {
+        while (true) {
+            val at = order.indexOf(id)
+            val below = order.getOrNull(at + 1)
+            val above = order.getOrNull(at - 1)
+            if (below != null && dragOffset > (heights[below] ?: 0) / 2f) {
+                dragOffset -= (heights[below] ?: 0)
+                order = order.toMutableList().also { it.add(at + 1, it.removeAt(at)) }
+            } else if (above != null && dragOffset < -(heights[above] ?: 0) / 2f) {
+                dragOffset += (heights[above] ?: 0)
+                order = order.toMutableList().also { it.add(at - 1, it.removeAt(at)) }
+            } else {
+                break
+            }
+        }
+    }
+
+    // Near the top or bottom edge of the list, keep scrolling so the row can travel any distance.
+    LaunchedEffect(draggedId) {
+        val id = draggedId ?: return@LaunchedEffect
+        val zone = with(density) { 72.dp.toPx() }
+        val listTop = with(density) { topInset.toPx() }
+        val listBottom = with(density) { bottomInset.toPx() }
+        while (true) {
+            withFrameNanos { }
+            val y = (rowTops[id] ?: continue) + (heights[id] ?: 0) / 2f + dragOffset
+            val topEdge = viewport[0] + listTop + zone
+            val bottomEdge = viewport[1] - listBottom - zone
+            val speed = when {
+                y < topEdge -> -(((topEdge - y) / zone).coerceIn(0f, 1f) * 28f + 4f)
+                y > bottomEdge -> ((y - bottomEdge) / zone).coerceIn(0f, 1f) * 28f + 4f
+                else -> 0f
+            }
+            if (speed != 0f) {
+                val done = scroll.dispatchRawDelta(speed)
+                // The row stays under the finger while the list moves beneath it.
+                dragOffset += done
+                settle(id)
+            }
+        }
+    }
 
     order.forEachIndexed { index, id ->
         val row = byId[id] ?: return@forEachIndexed
@@ -206,6 +277,8 @@ private fun ReorderableRows(
         val isDragged = draggedId == id
         Box(
             Modifier
+                // Placed before the drag offset, so this is the row's resting position.
+                .onGloballyPositioned { rowTops[id] = it.positionInWindow().y }
                 .zIndex(if (isDragged) 1f else 0f)
                 .graphicsLayer {
                     translationY = if (isDragged) dragOffset else 0f
@@ -226,16 +299,7 @@ private fun ReorderableRows(
                                     change.consume()
                                     if (Math.abs(amount.y) > 0.5f) moved = true
                                     dragOffset += amount.y
-                                    val at = order.indexOf(id)
-                                    val below = order.getOrNull(at + 1)
-                                    val above = order.getOrNull(at - 1)
-                                    if (below != null && dragOffset > (heights[below] ?: 0) / 2f) {
-                                        dragOffset -= (heights[below] ?: 0)
-                                        order = order.toMutableList().also { it.add(at + 1, it.removeAt(at)) }
-                                    } else if (above != null && dragOffset < -(heights[above] ?: 0) / 2f) {
-                                        dragOffset += (heights[above] ?: 0)
-                                        order = order.toMutableList().also { it.add(at - 1, it.removeAt(at)) }
-                                    }
+                                    settle(id)
                                 },
                                 onDragEnd = {
                                     draggedId = null
