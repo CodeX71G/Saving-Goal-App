@@ -51,9 +51,10 @@
     <string name="newgoal_colour">Colour</string>
     <string name="newgoal_note">Note</string>
     <string name="newgoal_target">Goal Amount</string>
-    <string name="newgoal_starts">Starts</string>
-    <string name="newgoal_ends">Ends</string>
-    <string name="newgoal_days">Days</string>
+    <string name="newgoal_starts">Start date</string>
+    <string name="newgoal_ends">End date</string>
+    <string name="newgoal_days">Duration</string>
+    <string name="newgoal_days_unit">days</string>
     <string name="newgoal_by_date">By date</string>
     <string name="newgoal_in_days">In days</string>
     <string name="newgoal_ends_on">ends %1$s</string>

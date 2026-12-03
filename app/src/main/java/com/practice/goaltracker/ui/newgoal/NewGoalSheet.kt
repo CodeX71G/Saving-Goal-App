@@ -116,6 +116,7 @@ fun NewGoalSheetContent(
             ) {
                 TextValue(
                     value = state.name,
+                    large = true,
                     onValueChange = onNameChange,
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Words,
@@ -133,12 +134,13 @@ fun NewGoalSheetContent(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = state.currencySymbol,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.headlineSmall,
                         color = GoalTheme.colors.mute,
                         modifier = Modifier.padding(end = 6.dp),
                     )
                     TextValue(
                         value = state.target,
+                        large = true,
                         onValueChange = onTargetChange,
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Decimal,
@@ -189,7 +191,13 @@ fun NewGoalSheetContent(
                             imeAction = ImeAction.Done,
                         ),
                         endAligned = true,
-                        modifier = Modifier.width(64.dp).focusRequester(daysFocus),
+                        modifier = Modifier.width(48.dp).focusRequester(daysFocus),
+                    )
+                    Text(
+                        text = stringResource(R.string.newgoal_days_unit),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = GoalTheme.colors.mute,
+                        modifier = Modifier.padding(start = 6.dp),
                     )
                 }
             }
@@ -329,7 +337,7 @@ private fun Group(content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(20.dp))
             .background(GoalTheme.colors.card),
         content = content,
     )
@@ -379,8 +387,12 @@ private fun LineRow(label: String, isError: Boolean, onClick: () -> Unit, value:
 private fun ValueText(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.titleMedium,
+        style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(GoalTheme.colors.key)
+            .padding(horizontal = 12.dp, vertical = 7.dp),
     )
 }
 
@@ -392,12 +404,13 @@ private fun TextValue(
     modifier: Modifier = Modifier,
     placeholder: String = "",
     endAligned: Boolean = false,
+    large: Boolean = false,
 ) {
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
         singleLine = true,
-        textStyle = MaterialTheme.typography.titleMedium.copy(
+        textStyle = (if (large) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleMedium).copy(
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = if (endAligned) androidx.compose.ui.text.style.TextAlign.End else androidx.compose.ui.text.style.TextAlign.Unspecified,
         ),
@@ -490,12 +503,13 @@ private fun TintDot(key: JarTintKey, selected: Boolean, onClick: () -> Unit) {
             .semantics { contentDescription = name },
         contentAlignment = Alignment.Center,
     ) {
-        val dot = Modifier
-            .size(36.dp)
-            .clip(CircleShape)
-            .background(GoalTheme.colors.tint(key).fill)
         Box(
-            if (selected) dot.border(2.dp, MaterialTheme.colorScheme.onBackground, CircleShape) else dot,
+            Modifier
+                .size(42.dp)
+                .then(if (selected) Modifier.border(2.dp, MaterialTheme.colorScheme.onBackground, CircleShape) else Modifier)
+                .padding(if (selected) 4.dp else 3.dp)
+                .clip(CircleShape)
+                .background(GoalTheme.colors.tint(key).fill),
         )
     }
 }
@@ -506,7 +520,7 @@ private fun CreateButton(enabled: Boolean, isEditing: Boolean, onClick: () -> Un
         Modifier
             .fillMaxWidth()
             .padding(top = 4.dp)
-            .height(56.dp)
+            .height(58.dp)
             .clip(PillShape)
             .background(MaterialTheme.colorScheme.primary)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
