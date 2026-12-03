@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -43,7 +44,7 @@ import com.practice.goaltracker.R
 import com.practice.goaltracker.ui.theme.GoalTheme
 import com.practice.goaltracker.ui.theme.MoneyColors
 
-enum class ConfirmKind { Delete, Archive, Unarchive }
+enum class ConfirmKind { Delete, DeleteEntry, Archive, Unarchive }
 
 /** The look of a notice: which colour family the icon and the main button use. */
 enum class NoticeTone { Success, Info, Error }
@@ -85,16 +86,17 @@ private fun PopupCard(
     Dialog(onDismissRequest = onDismiss) {
         Column(
             Modifier
+                .widthIn(max = 300.dp)
                 .fillMaxWidth()
                 .graphicsLayer { translationX = wave * reach }
-                .clip(RoundedCornerShape(32.dp))
+                .clip(RoundedCornerShape(28.dp))
                 .background(colors.card)
-                .padding(start = 24.dp, end = 24.dp, top = 30.dp, bottom = 22.dp),
+                .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(
                 Modifier
-                    .size(96.dp)
+                    .size(76.dp)
                     .graphicsLayer {
                         scaleX = pop.value
                         scaleY = pop.value
@@ -105,32 +107,32 @@ private fun PopupCard(
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
-                    Modifier.size(70.dp).clip(CircleShape).background(accent.copy(alpha = 0.18f)),
+                    Modifier.size(56.dp).clip(CircleShape).background(accent.copy(alpha = 0.18f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(
-                        Modifier.size(46.dp).clip(CircleShape).background(accent),
+                        Modifier.size(38.dp).clip(CircleShape).background(accent),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(painterResource(icon), contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp))
+                        Icon(painterResource(icon), contentDescription = null, tint = Color.White, modifier = Modifier.size(21.dp))
                     }
                 }
             }
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(16.dp))
             Text(
                 text = title,
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Medium),
+                style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(6.dp))
             Text(
                 text = message,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyMedium,
                 color = colors.mute,
                 textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(26.dp))
+            Spacer(Modifier.height(20.dp))
             buttons()
         }
     }
@@ -146,26 +148,28 @@ fun ConfirmGoalDialog(
 ) {
     val colors = GoalTheme.colors
     val accent = when (kind) {
-        ConfirmKind.Delete -> MoneyColors.signalRed(colors.isDark)
+        ConfirmKind.Delete, ConfirmKind.DeleteEntry -> MoneyColors.signalRed(colors.isDark)
         else -> Color(0xFF5E7A8C)
     }
     val title = when (kind) {
         ConfirmKind.Delete -> R.string.delete_confirm_title
+        ConfirmKind.DeleteEntry -> R.string.delete_entry_title
         ConfirmKind.Archive -> R.string.archive_confirm_title
         ConfirmKind.Unarchive -> R.string.unarchive_confirm_title
     }
     val text = when (kind) {
         ConfirmKind.Delete -> R.string.delete_confirm_text
+        ConfirmKind.DeleteEntry -> R.string.delete_entry_text
         ConfirmKind.Archive -> R.string.archive_confirm_text
         ConfirmKind.Unarchive -> R.string.unarchive_confirm_text
     }
     val action = when (kind) {
-        ConfirmKind.Delete -> R.string.action_delete
+        ConfirmKind.Delete, ConfirmKind.DeleteEntry -> R.string.action_delete
         ConfirmKind.Archive -> R.string.detail_archive
         ConfirmKind.Unarchive -> R.string.detail_unarchive
     }
     PopupCard(
-        icon = if (kind == ConfirmKind.Delete) R.drawable.ic_delete else R.drawable.ic_archive,
+        icon = if (kind == ConfirmKind.Delete || kind == ConfirmKind.DeleteEntry) R.drawable.ic_delete else R.drawable.ic_archive,
         accent = accent,
         title = stringResource(title),
         message = stringResource(text, name),
@@ -227,12 +231,12 @@ private fun PopupButton(
 ) {
     Box(
         modifier
-            .height(52.dp)
+            .height(46.dp)
             .clip(RoundedCornerShape(50))
             .background(background)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text = label, style = MaterialTheme.typography.titleMedium, color = content)
+        Text(text = label, style = MaterialTheme.typography.titleSmall, color = content)
     }
 }

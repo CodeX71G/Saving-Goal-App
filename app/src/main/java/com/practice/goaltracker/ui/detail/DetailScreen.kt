@@ -163,6 +163,19 @@ fun DetailContent(
     animationsPaused: Boolean = false,
 ) {
     var editing by remember { mutableStateOf<DetailEntryUi?>(null) }
+    var confirmEntry by remember { mutableStateOf<DetailEntryUi?>(null) }
+    confirmEntry?.let { entry ->
+        com.practice.goaltracker.ui.components.ConfirmGoalDialog(
+            kind = com.practice.goaltracker.ui.components.ConfirmKind.DeleteEntry,
+            name = entry.amountText,
+            onConfirm = {
+                confirmEntry = null
+                onDeleteEntry(entry.id)
+                editing = null
+            },
+            onDismiss = { confirmEntry = null },
+        )
+    }
     editing?.let { entry ->
         EditEntrySheet(
             entry = entry,
@@ -172,10 +185,7 @@ fun DetailContent(
                 onEditEntry(entry.id, amount, note)
                 editing = null
             },
-            onDelete = {
-                onDeleteEntry(entry.id)
-                editing = null
-            },
+            onDelete = { confirmEntry = entry },
         )
     }
     val colors = GoalTheme.colors
