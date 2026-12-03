@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -417,11 +418,8 @@ private fun CircleIconButton(icon: Int, description: String, onClick: () -> Unit
 @Composable
 private fun TabSwitch(state: HomeUiState, onTabSelect: (HomeTab) -> Unit) {
     Row(
-        Modifier
-            .clip(RoundedCornerShape(20.dp))
-            .background(GoalTheme.colors.card)
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        Modifier.padding(start = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(22.dp),
     ) {
         TabPill(
             label = stringResource(R.string.home_tab_active, state.activeCount),
@@ -445,18 +443,28 @@ private fun TabSwitch(state: HomeUiState, onTabSelect: (HomeTab) -> Unit) {
 
 @Composable
 private fun TabPill(label: String, selected: Boolean, onClick: () -> Unit) {
-    val background = if (selected) MaterialTheme.colorScheme.onBackground else Color.Transparent
-    val content = if (selected) MaterialTheme.colorScheme.background else GoalTheme.colors.mute
-    Box(
+    // Plain words; the open one is darker and has a short line under it.
+    val content = if (selected) MaterialTheme.colorScheme.onBackground else GoalTheme.colors.mute
+    Column(
         Modifier
-            .height(30.dp)
-            .clip(RoundedCornerShape(15.dp))
-            .background(background)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-            .padding(horizontal = 12.dp),
-        contentAlignment = Alignment.Center,
+            .padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.Start,
     ) {
-        Text(text = label, style = MaterialTheme.typography.labelLarge, color = content, maxLines = 1)
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            color = content,
+            maxLines = 1,
+        )
+        Spacer(Modifier.height(4.dp))
+        Box(
+            Modifier
+                .height(2.dp)
+                .width(if (selected) 24.dp else 0.dp)
+                .background(content),
+        )
     }
 }
 
