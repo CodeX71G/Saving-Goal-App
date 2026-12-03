@@ -230,6 +230,7 @@ fun AppShell() {
                 onDaysChange = newGoalViewModel::setDays,
                 onTintChange = newGoalViewModel::setTint,
                 onNoteChange = newGoalViewModel::setNote,
+                onBack = { scope.launch { sheetState.hide() }.invokeOnCompletion { showNewGoal = false } },
                 onCreate = {
                     newGoalViewModel.save {
                         scope.launch { sheetState.hide() }.invokeOnCompletion { showNewGoal = false }

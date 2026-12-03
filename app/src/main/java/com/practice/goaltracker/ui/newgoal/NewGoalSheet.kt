@@ -4,6 +4,8 @@ import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -80,6 +82,7 @@ fun NewGoalSheetContent(
     onNoteChange: (String) -> Unit,
     onCreate: () -> Unit,
     modifier: Modifier = Modifier,
+    onBack: () -> Unit = {},
 ) {
     var pickerFor by remember { mutableStateOf<DateField?>(null) }
 
@@ -92,7 +95,7 @@ fun NewGoalSheetContent(
             .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        SheetHeader(state)
+        SheetHeader(state, onBack)
 
         val nameFocus = remember { FocusRequester() }
         FieldCard(
@@ -237,13 +240,28 @@ fun NewGoalSheetContent(
 }
 
 @Composable
-private fun SheetHeader(state: NewGoalUiState) {
+private fun SheetHeader(state: NewGoalUiState, onBack: () -> Unit) {
     val tint = GoalTheme.colors.tint(state.tint)
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        Box(
+            Modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(GoalTheme.colors.card)
+                .clickable(role = Role.Button, onClick = onBack),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_arrow_back),
+                contentDescription = stringResource(R.string.detail_back),
+                tint = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.size(22.dp),
+            )
+        }
         Box(
             Modifier
                 .size(width = 58.dp, height = 66.dp)
