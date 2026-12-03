@@ -79,6 +79,8 @@
     <string name="delete_entry_title">Delete this entry?</string>
     <string name="delete_entry_text">%1$s will be removed from the history and the saved amount will change.</string>
     <string name="action_got_it">Got it</string>
+    <string name="notice_reminders_off_title">Reminders are off</string>
+    <string name="notice_reminders_off_text">You will not get a daily reminder. You can turn it back on any time.</string>
     <string name="notice_currency_title">Currency changed</string>
     <string name="notice_currency_text">Amounts now show in %1$s (%2$s).</string>
     <string name="notice_lock_on_title">App lock is on</string>

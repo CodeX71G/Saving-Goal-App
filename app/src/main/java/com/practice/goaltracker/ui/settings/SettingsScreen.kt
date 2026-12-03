@@ -219,7 +219,17 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             )
         },
         onRemindersChange = { on ->
-            if (on) withPermission(PendingAction.EnableReminders) else viewModel.setRemindersEnabled(false)
+            if (on) {
+                withPermission(PendingAction.EnableReminders)
+            } else {
+                viewModel.setRemindersEnabled(false)
+                notice = SettingsNotice(
+                    icon = R.drawable.ic_notifications,
+                    tone = com.practice.goaltracker.ui.components.NoticeTone.Info,
+                    title = context.getString(R.string.notice_reminders_off_title),
+                    message = context.getString(R.string.notice_reminders_off_text),
+                )
+            }
         },
         onSendTest = { withPermission(PendingAction.SendTest) },
         onReminderTimeChange = viewModel::setReminderTime,
