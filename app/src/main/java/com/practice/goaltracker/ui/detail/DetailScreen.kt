@@ -171,9 +171,13 @@ fun DetailContent(
                 ) {
                     Spacer(Modifier.height(16.dp))
                     Hero(state, animationsPaused)
+                    val rates = state.rates
                     if (state.isCompleted) {
                         Spacer(Modifier.height(16.dp))
                         DoneStatsCard(state)
+                    } else if (rates != null) {
+                        Spacer(Modifier.height(16.dp))
+                        RatesCard(rates)
                     }
                     if (state.entries.isNotEmpty()) {
                         HistoryHeader(state.entries.size)
@@ -303,13 +307,6 @@ private fun Hero(state: DetailUiState, animationsPaused: Boolean) {
                 coinDrop = true,
                 ready = !state.isLoading,
                 paused = animationsPaused,
-            )
-            Box(
-                Modifier
-                    .requiredWidth(JarDefaults.LargeWidth + 32.dp)
-                    .height(8.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(colors.line),
             )
         }
         Column(
