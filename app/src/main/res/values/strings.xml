@@ -32,7 +32,7 @@
     <string name="home_title">My goals</string>
     <string name="home_tab_active">Active %1$d</string>
     <string name="home_tab_completed">Completed %1$d</string>
-    <string name="home_empty_active">No goals</string>
+    <string name="home_empty_active">No goals yet</string>
     <string name="home_empty_completed">None completed</string>
     <string name="home_empty_archived">None archived</string>
     <string name="home_dark_mode">Dark mode</string>

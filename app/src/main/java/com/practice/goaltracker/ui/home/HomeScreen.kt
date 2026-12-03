@@ -130,7 +130,7 @@ fun HomeContent(
             Column {
                 HomeHeader(onDarkModeClick, onRemindersClick)
                 // The Active / Completed switch is part of the header, so there is no loose gap below it.
-                if (!state.isLoading && (state.completedCount > 0 || state.archivedCount > 0 || state.tab != HomeTab.Active)) {
+                if (!state.isLoading) {
                     Row(
                         Modifier
                             .fillMaxWidth()
@@ -445,11 +445,13 @@ private fun TabSwitch(state: HomeUiState, onTabSelect: (HomeTab) -> Unit) {
             selected = state.tab == HomeTab.Active,
             onClick = { onTabSelect(HomeTab.Active) },
         )
-        TabPill(
-            label = stringResource(R.string.home_tab_completed, state.completedCount),
-            selected = state.tab == HomeTab.Completed,
-            onClick = { onTabSelect(HomeTab.Completed) },
-        )
+        if (state.completedCount > 0 || state.tab == HomeTab.Completed) {
+            TabPill(
+                label = stringResource(R.string.home_tab_completed, state.completedCount),
+                selected = state.tab == HomeTab.Completed,
+                onClick = { onTabSelect(HomeTab.Completed) },
+            )
+        }
         if (state.archivedCount > 0 || state.tab == HomeTab.Archived) {
             TabPill(
                 label = stringResource(R.string.home_tab_archived, state.archivedCount),
