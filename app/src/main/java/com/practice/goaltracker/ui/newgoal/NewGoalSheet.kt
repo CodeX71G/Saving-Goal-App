@@ -57,6 +57,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.practice.goaltracker.R
 import com.practice.goaltracker.ui.components.Jar
@@ -110,7 +111,18 @@ fun NewGoalSheetContent(
         val daysFocus = remember { FocusRequester() }
         val noteFocus = remember { FocusRequester() }
 
-        // What the goal is: name and amount.
+        // The goal amount, big, like the Add money sheet.
+        AmountHero(
+            value = state.target,
+            symbol = state.currencySymbol,
+            label = if (state.targetError) stringResource(R.string.newgoal_error_target) else stringResource(R.string.newgoal_target),
+            isError = state.targetError,
+            tint = state.tint,
+            onChange = onTargetChange,
+            focus = targetFocus,
+        )
+
+        // What the goal is called, and an optional note.
         Group {
             FieldLine(
                 label = if (state.nameError) stringResource(R.string.newgoal_error_name) else stringResource(R.string.newgoal_name),
@@ -130,22 +142,20 @@ fun NewGoalSheetContent(
             }
             GroupDivider()
             FieldLine(
-                label = if (state.targetError) stringResource(R.string.newgoal_error_target) else stringResource(R.string.newgoal_target),
-                isError = state.targetError,
-                onClick = { targetFocus.requestFocus() },
+                label = stringResource(R.string.newgoal_note),
+                isError = false,
+                onClick = { noteFocus.requestFocus() },
             ) {
-                run {
-                    TextValue(
-                        value = state.target,
-                        placeholder = state.currencySymbol + " 0",
-                        onValueChange = onTargetChange,
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Decimal,
-                            imeAction = ImeAction.Done,
-                        ),
-                        modifier = Modifier.weight(1f).focusRequester(targetFocus),
-                    )
-                }
+                TextValue(
+                    value = state.note,
+                    placeholder = stringResource(R.string.newgoal_note_hint),
+                    onValueChange = onNoteChange,
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Sentences,
+                        imeAction = ImeAction.Done,
+                    ),
+                    modifier = Modifier.weight(1f).focusRequester(noteFocus),
+                )
             }
         }
 
@@ -199,26 +209,6 @@ fun NewGoalSheetContent(
                         )
                     }
                 }
-            }
-        }
-
-        // Why: an optional note.
-        Group {
-            FieldLine(
-                label = stringResource(R.string.newgoal_note),
-                isError = false,
-                onClick = { noteFocus.requestFocus() },
-            ) {
-                TextValue(
-                    value = state.note,
-                    placeholder = stringResource(R.string.newgoal_note_hint),
-                    onValueChange = onNoteChange,
-                    keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.Sentences,
-                        imeAction = ImeAction.Done,
-                    ),
-                    modifier = Modifier.weight(1f).focusRequester(noteFocus),
-                )
             }
         }
 
@@ -362,6 +352,96 @@ private fun StackedRow(label: String, isError: Boolean, onClick: (() -> Unit)?, 
             modifier = Modifier.padding(bottom = 2.dp),
         )
         content()
+    }
+}
+
+/** Big centred amount with the currency symbol always in front, like the Add money sheet. */
+@Composable
+private fun AmountHero(
+    value: String,
+    symbol: String,
+    label: String,
+    isError: Boolean,
+    tint: JarTintKey,
+    onChange: (String) -> Unit,
+    focus: FocusRequester,
+) {
+    val signal = com.practice.goaltracker.ui.theme.MoneyColors.add(GoalTheme.colors.tint(tint), GoalTheme.colors.isDark)
+    val amountStyle = MaterialTheme.typography.titleMedium.copy(
+        fontSize = 44.sp,
+        lineHeight = 52.sp,
+        fontWeight = FontWeight.Medium,
+        letterSpacing = (-0.04).em,
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+    )
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(GoalTheme.colors.card)
+            .clickable { focus.requestFocus() }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (isError) MaterialTheme.colorScheme.error else GoalTheme.colors.mute,
+        )
+        BasicTextField(
+            value = value,
+            onValueChange = onChange,
+            singleLine = true,
+            textStyle = amountStyle.copy(color = signal),
+            cursorBrush = SolidColor(signal),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
+            visualTransformation = remember(symbol) { AmountTransformation(symbol) },
+            modifier = Modifier.fillMaxWidth().focusRequester(focus),
+            decorationBox = { inner ->
+                Box(contentAlignment = Alignment.Center) {
+                    if (value.isEmpty()) {
+                        Text(
+                            text = "$symbol 0",
+                            style = amountStyle,
+                            color = GoalTheme.colors.mute.copy(alpha = 0.4f),
+                        )
+                    }
+                    inner()
+                }
+            },
+        )
+    }
+}
+
+/** Shows "৳ 50,000": the symbol first, thousands separated. The stored text stays plain digits. */
+private class AmountTransformation(private val symbol: String) : androidx.compose.ui.text.input.VisualTransformation {
+    override fun filter(text: androidx.compose.ui.text.AnnotatedString): androidx.compose.ui.text.input.TransformedText {
+        val raw = text.text
+        if (raw.isEmpty()) return androidx.compose.ui.text.input.TransformedText(text, androidx.compose.ui.text.input.OffsetMapping.Identity)
+        val sep = raw.indexOfFirst { !it.isDigit() }
+        val whole = if (sep < 0) raw else raw.substring(0, sep)
+        val rest = if (sep < 0) "" else raw.substring(sep)
+        val out = StringBuilder("$symbol ")
+        val map = IntArray(raw.length + 1)
+        map[0] = out.length
+        for (i in whole.indices) {
+            if (i > 0 && (whole.length - i) % 3 == 0) out.append(',')
+            out.append(whole[i])
+            map[i + 1] = out.length
+        }
+        for (j in rest.indices) {
+            out.append(rest[j])
+            map[whole.length + j + 1] = out.length
+        }
+        val mapping = object : androidx.compose.ui.text.input.OffsetMapping {
+            override fun originalToTransformed(offset: Int): Int = map[offset.coerceIn(0, raw.length)]
+            override fun transformedToOriginal(offset: Int): Int {
+                var best = 0
+                for (i in 0..raw.length) if (map[i] <= offset) best = i
+                return best
+            }
+        }
+        return androidx.compose.ui.text.input.TransformedText(androidx.compose.ui.text.AnnotatedString(out.toString()), mapping)
     }
 }
 
