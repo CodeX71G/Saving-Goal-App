@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -70,6 +71,14 @@ fun GoalBottomBar(
     Box(
         modifier = modifier
             .fillMaxWidth()
+            // Fades the list out behind the capsule, so rows never poke out around or below it.
+            .background(
+                Brush.verticalGradient(
+                    0f to Color.Transparent,
+                    0.4f to MaterialTheme.colorScheme.background,
+                    1f to MaterialTheme.colorScheme.background,
+                ),
+            )
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(horizontal = 14.dp, vertical = 8.dp),
     ) {
