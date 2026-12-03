@@ -115,24 +115,7 @@ fun RemindersContent(
         },
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .drawBehind {
-                // Same two soft washes as Home.
-                drawRect(
-                    Brush.radialGradient(
-                        listOf(sage.copy(alpha = 0.75f), Color.Transparent),
-                        center = Offset(size.width * 0.1f, 0f),
-                        radius = size.width * 0.8f,
-                    ),
-                )
-                drawRect(
-                    Brush.radialGradient(
-                        listOf(sand.copy(alpha = 0.6f), Color.Transparent),
-                        center = Offset(size.width * 0.95f, size.width * 0.25f),
-                        radius = size.width * 0.6f,
-                    ),
-                )
-            },
+            .background(MaterialTheme.colorScheme.background),
     ) { top, bottom ->
 
         if (!state.isLoading) {

@@ -144,24 +144,7 @@ fun HomeContent(
         },
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .drawBehind {
-                // Two soft colour washes behind the header, like the canvas.
-                drawRect(
-                    Brush.radialGradient(
-                        listOf(sage.copy(alpha = if (colors.isDark) 0.55f else 0.75f), Color.Transparent),
-                        center = Offset(size.width * 0.1f, 0f),
-                        radius = size.width * 0.8f,
-                    ),
-                )
-                drawRect(
-                    Brush.radialGradient(
-                        listOf(sand.copy(alpha = if (colors.isDark) 0.4f else 0.6f), Color.Transparent),
-                        center = Offset(size.width * 0.95f, size.width * 0.25f),
-                        radius = size.width * 0.6f,
-                    ),
-                )
-            },
+            .background(MaterialTheme.colorScheme.background),
     ) { top, bottom ->
         if (!state.isLoading) {
             val scroll = rememberScrollState()
