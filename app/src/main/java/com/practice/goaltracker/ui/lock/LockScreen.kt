@@ -1,5 +1,10 @@
 package com.practice.goaltracker.ui.lock
 
+import com.practice.goaltracker.ui.theme.BrandLight
+import com.practice.goaltracker.ui.theme.CardLight
+import com.practice.goaltracker.ui.theme.InkLight
+import com.practice.goaltracker.ui.theme.OnBrandLight
+
 import android.app.Activity
 import android.app.KeyguardManager
 import android.hardware.biometrics.BiometricManager
@@ -95,13 +100,13 @@ fun LockScreen(onUnlocked: () -> Unit) {
         Box(
             Modifier
                 .size(72.dp)
-                .background(MaterialTheme.colorScheme.primary, CircleShape),
+                .background(BrandLight, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_nav_goals),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimary,
+                tint = OnBrandLight,
                 modifier = Modifier.size(36.dp),
             )
         }

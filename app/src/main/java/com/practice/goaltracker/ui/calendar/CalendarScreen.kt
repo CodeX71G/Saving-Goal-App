@@ -1,5 +1,10 @@
 package com.practice.goaltracker.ui.calendar
 
+import com.practice.goaltracker.ui.theme.BrandLight
+import com.practice.goaltracker.ui.theme.CardLight
+import com.practice.goaltracker.ui.theme.InkLight
+import com.practice.goaltracker.ui.theme.OnBrandLight
+
 import android.content.res.Configuration
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -183,14 +188,14 @@ private fun RoundIconButton(icon: Int, description: String, onClick: () -> Unit)
         Modifier
             .size(48.dp)
             .clip(CircleShape)
-            .background(GoalTheme.colors.card)
+            .background(CardLight)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             painter = painterResource(icon),
             contentDescription = description,
-            tint = MaterialTheme.colorScheme.onBackground,
+            tint = InkLight,
             modifier = Modifier.size(24.dp),
         )
     }

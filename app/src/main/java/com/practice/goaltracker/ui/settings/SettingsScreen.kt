@@ -408,6 +408,15 @@ private fun SettingsRow(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val clickable = if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier
+    // Icon tiles look the same in light and dark mode.
+    val now = GoalTheme.colors
+    val fixed = when (tint) {
+        now.sage -> com.practice.goaltracker.ui.theme.LightGoalColors.sage
+        now.sand -> com.practice.goaltracker.ui.theme.LightGoalColors.sand
+        now.sky -> com.practice.goaltracker.ui.theme.LightGoalColors.sky
+        now.blush -> com.practice.goaltracker.ui.theme.LightGoalColors.blush
+        else -> tint
+    }
     Row(
         modifier
             .fillMaxWidth()
@@ -419,13 +428,13 @@ private fun SettingsRow(
         Box(
             Modifier
                 .size(38.dp)
-                .background(if (GoalTheme.colors.isDark) tint.fill else tint.background, RoundedCornerShape(13.dp)),
+                .background(fixed.background, RoundedCornerShape(13.dp)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 painter = painterResource(icon),
                 contentDescription = null,
-                tint = tint.ink,
+                tint = fixed.ink,
                 modifier = Modifier.size(20.dp),
             )
         }

@@ -1,5 +1,10 @@
 package com.practice.goaltracker.ui.detail
 
+import com.practice.goaltracker.ui.theme.BrandLight
+import com.practice.goaltracker.ui.theme.CardLight
+import com.practice.goaltracker.ui.theme.InkLight
+import com.practice.goaltracker.ui.theme.OnBrandLight
+
 import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -267,14 +272,14 @@ private fun CircleIconButton(icon: Int, description: String, onClick: () -> Unit
         Modifier
             .size(48.dp)
             .clip(CircleShape)
-            .background(if (GoalTheme.colors.isDark) GoalTheme.colors.line else GoalTheme.colors.card)
+            .background(CardLight)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             painter = painterResource(icon),
             contentDescription = description,
-            tint = MaterialTheme.colorScheme.onBackground,
+            tint = InkLight,
             modifier = Modifier.size(22.dp),
         )
     }

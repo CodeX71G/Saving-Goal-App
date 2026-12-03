@@ -1,5 +1,10 @@
 package com.practice.goaltracker.ui.home
 
+import com.practice.goaltracker.ui.theme.BrandLight
+import com.practice.goaltracker.ui.theme.CardLight
+import com.practice.goaltracker.ui.theme.InkLight
+import com.practice.goaltracker.ui.theme.OnBrandLight
+
 import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -269,13 +274,13 @@ private fun HomeHeader(onDarkModeClick: () -> Unit, onRemindersClick: () -> Unit
             Box(
                 Modifier
                     .size(42.dp)
-                    .background(MaterialTheme.colorScheme.primary, CircleShape),
+                    .background(BrandLight, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_nav_goals),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimary,
+                    tint = OnBrandLight,
                     modifier = Modifier.size(24.dp),
                 )
             }
@@ -299,14 +304,14 @@ private fun CircleIconButton(icon: Int, description: String, onClick: () -> Unit
             .size(48.dp)
             .clip(CircleShape)
             // Dark mode: a clearly lighter disc than the page, so the icon does not sink into it.
-            .background(if (GoalTheme.colors.isDark) GoalTheme.colors.line else GoalTheme.colors.card)
+            .background(CardLight)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             painter = painterResource(icon),
             contentDescription = description,
-            tint = MaterialTheme.colorScheme.onBackground,
+            tint = InkLight,
             modifier = Modifier.size(22.dp),
         )
     }
