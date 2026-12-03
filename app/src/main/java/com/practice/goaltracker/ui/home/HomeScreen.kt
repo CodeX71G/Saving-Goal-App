@@ -338,38 +338,6 @@ private fun ReorderableRows(
                 .background(GoalTheme.colors.card),
         ) {
             GoalRow(row = row, onClick = { onGoalClick(row.id) })
-            if (canReorder) {
-                // Grab handle: drag from here at once, no long press needed.
-                Box(
-                    Modifier
-                        .align(Alignment.BottomEnd)
-                        .size(width = 56.dp, height = 44.dp)
-                        .pointerInput(id) {
-                            detectDragGestures(
-                                onDragStart = { startDrag(id, true) },
-                                onDrag = { change, amount ->
-                                    change.consume()
-                                    dragBy(id, amount.y)
-                                },
-                                onDragEnd = { endDrag(id) },
-                                onDragCancel = { cancelDrag() },
-                            )
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    val dot = GoalTheme.colors.mute
-                    Canvas(Modifier.size(width = 14.dp, height = 18.dp)) {
-                        val r = 1.6.dp.toPx()
-                        for (col in 0..1) for (rw in 0..2) {
-                            drawCircle(
-                                dot,
-                                r,
-                                Offset(size.width * (0.2f + 0.6f * col), size.height * (0.1f + 0.4f * rw)),
-                            )
-                        }
-                    }
-                }
-            }
         }
         }
     }
