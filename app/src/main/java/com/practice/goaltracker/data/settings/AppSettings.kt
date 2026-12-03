@@ -13,6 +13,8 @@ data class AppSettings(
     val remindersEnabled: Boolean = false,
     /** Minutes after midnight when the daily reminder is sent. 1200 = 8:00 PM. */
     val reminderMinutes: Int = DEFAULT_REMINDER_MINUTES,
+    /** Ask for the phone's screen lock (PIN, pattern or fingerprint) when the app opens. */
+    val appLockEnabled: Boolean = false,
 ) {
     val reminderTime: LocalTime get() = LocalTime.of(reminderMinutes / 60, reminderMinutes % 60)
 

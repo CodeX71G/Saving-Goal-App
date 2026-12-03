@@ -38,6 +38,7 @@ class DataStoreSettingsRepository(
                 remindersEnabled = prefs[Keys.REMINDERS] ?: false,
                 reminderMinutes = (prefs[Keys.REMINDER_MINUTES] ?: AppSettings.DEFAULT_REMINDER_MINUTES)
                     .coerceIn(0, 24 * 60 - 1),
+                appLockEnabled = prefs[Keys.APP_LOCK] ?: false,
             )
         }
         .distinctUntilChanged()
@@ -59,7 +60,12 @@ class DataStoreSettingsRepository(
         dataStore.edit { it[Keys.REMINDER_MINUTES] = minutes.coerceIn(0, 24 * 60 - 1) }
     }
 
+    override suspend fun setAppLockEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.APP_LOCK] = enabled }
+    }
+
     private object Keys {
+        val APP_LOCK = booleanPreferencesKey("app_lock")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val CURRENCY = stringPreferencesKey("currency")
         val REMINDERS = booleanPreferencesKey("reminders_enabled")

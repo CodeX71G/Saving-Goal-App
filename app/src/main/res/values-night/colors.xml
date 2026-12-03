@@ -2,4 +2,9 @@
 <resources>
     <color name="window_background">#FF0F1311</color>
     <color name="brand">#FF9FD8BE</color>
+    <color name="widget_bg">#FF1A1F1C</color>
+    <color name="widget_text">#FFE9ECE6</color>
+    <color name="widget_muted">#FFA3ACA6</color>
+    <color name="widget_track">#FF2A302C</color>
+    <color name="widget_fill">#FF9FD8BE</color>
 </resources>

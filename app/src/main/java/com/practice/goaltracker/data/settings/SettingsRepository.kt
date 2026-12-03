@@ -15,4 +15,6 @@ interface SettingsRepository {
 
     /** Time of the daily reminder as minutes after midnight (0..1439). */
     suspend fun setReminderMinutes(minutes: Int)
+
+    suspend fun setAppLockEnabled(enabled: Boolean)
 }

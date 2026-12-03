@@ -3,6 +3,7 @@ package com.practice.goaltracker
 import android.app.Application
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -20,6 +21,18 @@ class GoalTrackerApp : Application() {
         container.applicationScope.launch(Dispatchers.IO) {
             val db = container.database.openHelper.writableDatabase
             Log.d(TAG, "Database ready: ${db.path}")
+        }
+
+        // Keep the home-screen widget in step with the goals.
+        container.applicationScope.launch {
+            kotlinx.coroutines.flow.combine(
+                container.goalRepository.observeActiveGoals(),
+                container.settingsRepository.settings,
+            ) { goals, settings -> goals.firstOrNull() to settings.currencyCode }
+                .distinctUntilChanged()
+                .collect { (goal, currency) ->
+                    com.practice.goaltracker.widget.GoalWidgetProvider.refresh(this@GoalTrackerApp, goal, currency)
+                }
         }
 
         // Keep the daily reminder job in step with the saved on/off choice.

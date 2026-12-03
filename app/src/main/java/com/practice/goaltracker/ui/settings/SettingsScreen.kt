@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.widget.Toast
 import android.provider.Settings
 import android.content.res.Configuration
 import android.os.Build
@@ -130,6 +131,18 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         }
     }
 
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri != null) {
+            viewModel.exportCsv(context.contentResolver, uri) { ok ->
+                Toast.makeText(
+                    context,
+                    if (ok) R.string.settings_export_done else R.string.settings_export_failed,
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+        }
+    }
+
     SettingsContent(
         state = state,
         version = version,
@@ -140,6 +153,15 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         },
         onSendTest = { withPermission(PendingAction.SendTest) },
         onReminderTimeChange = viewModel::setReminderTime,
+        onExport = { exportLauncher.launch("goal-tracker-export.csv") },
+        onAppLockChange = { on ->
+            val keyguard = context.getSystemService(android.app.KeyguardManager::class.java)
+            if (on && !keyguard.isDeviceSecure) {
+                Toast.makeText(context, R.string.settings_lock_needs_screen_lock, Toast.LENGTH_LONG).show()
+            } else {
+                viewModel.setAppLock(on)
+            }
+        },
         modifier = modifier,
     )
 }
@@ -155,6 +177,8 @@ fun SettingsContent(
     onSendTest: () -> Unit = {},
     onReminderTimeChange: (Int, Int) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
+    onExport: () -> Unit = {},
+    onAppLockChange: (Boolean) -> Unit = {},
 ) {
     val colors = GoalTheme.colors
     val reminderTime = remember(state.reminderTime) {
@@ -235,6 +259,24 @@ fun SettingsContent(
                     value = state.currency.label,
                     showChevron = true,
                     onClick = { showCurrencies = true },
+                )
+            }
+
+            SectionLabel(R.string.settings_data)
+            SettingsCard {
+                SettingsRow(
+                    icon = R.drawable.ic_archive,
+                    tint = colors.sky,
+                    title = stringResource(R.string.settings_export),
+                    showChevron = true,
+                    onClick = onExport,
+                )
+                RowDivider()
+                SettingsRow(
+                    icon = R.drawable.ic_check_circle,
+                    tint = colors.sage,
+                    title = stringResource(R.string.settings_app_lock),
+                    trailing = { ReminderSwitch(state.appLockEnabled, onAppLockChange) },
                 )
             }
 

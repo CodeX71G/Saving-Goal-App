@@ -1,6 +1,16 @@
 package com.practice.goaltracker
 
 import android.os.Bundle
+import android.os.SystemClock
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import com.practice.goaltracker.ui.lock.LockScreen
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -14,6 +24,22 @@ import com.practice.goaltracker.ui.theme.GoalTrackerTheme
 import kotlinx.coroutines.flow.map
 
 class MainActivity : ComponentActivity() {
+
+    /** False until the user passes the phone's screen lock; only matters when App lock is on. */
+    private var unlocked by mutableStateOf(false)
+    private var stoppedAt = 0L
+
+    override fun onStart() {
+        super.onStart()
+        // Lock again if the app was away for more than 15 seconds.
+        if (stoppedAt != 0L && SystemClock.elapsedRealtime() - stoppedAt > 15_000L) unlocked = false
+    }
+
+    override fun onStop() {
+        super.onStop()
+        stoppedAt = SystemClock.elapsedRealtime()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -31,8 +57,14 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.Light -> false
                 ThemeMode.Dark -> true
             }
+            val lockOn by remember { settings.settings.map { it.appLockEnabled as Boolean? } }
+                .collectAsStateWithLifecycle(initialValue = null)
             GoalTrackerTheme(darkTheme = darkTheme) {
-                AppShell()
+                when {
+                    lockOn == null -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+                    lockOn == true && !unlocked -> LockScreen(onUnlocked = { unlocked = true })
+                    else -> AppShell()
+                }
             }
         }
     }

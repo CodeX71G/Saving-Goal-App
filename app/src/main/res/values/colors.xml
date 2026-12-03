@@ -3,4 +3,9 @@
     <!-- Window colors shown before Compose draws, so the app never flashes white. -->
     <color name="window_background">#FFF2EFE8</color>
     <color name="brand">#FF1F5F4A</color>
+    <color name="widget_bg">#FFFFFFFF</color>
+    <color name="widget_text">#FF16201B</color>
+    <color name="widget_muted">#FF5F6862</color>
+    <color name="widget_track">#FFECE9E1</color>
+    <color name="widget_fill">#FF1F5F4A</color>
 </resources>

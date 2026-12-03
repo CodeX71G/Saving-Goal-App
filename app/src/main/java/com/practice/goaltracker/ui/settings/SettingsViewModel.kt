@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalTime
+import java.time.LocalDate
 import java.util.Currency
 import java.util.Locale
 
@@ -29,15 +30,17 @@ data class SettingsUiState(
     val currency: CurrencyOption = currencyOption("USD"),
     val remindersEnabled: Boolean = false,
     val reminderTime: LocalTime = LocalTime.of(20, 0),
+    val appLockEnabled: Boolean = false,
 )
 
 class SettingsViewModel(
     private val settings: SettingsRepository,
     private val reminders: ReminderScheduler,
+    private val goals: com.practice.goaltracker.data.repository.GoalRepository,
 ) : ViewModel() {
 
     val uiState: StateFlow<SettingsUiState> = settings.settings
-        .map { SettingsUiState(it.themeMode, currencyOption(it.currencyCode), it.remindersEnabled, it.reminderTime) }
+        .map { SettingsUiState(it.themeMode, currencyOption(it.currencyCode), it.remindersEnabled, it.reminderTime, it.appLockEnabled) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
     fun setThemeMode(mode: ThemeMode) {
@@ -65,13 +68,44 @@ class SettingsViewModel(
         }
     }
 
+    fun setAppLock(enabled: Boolean) {
+        viewModelScope.launch { settings.setAppLockEnabled(enabled) }
+    }
+
+    /** Writes every goal and its deposits and withdrawals as a CSV file the user picked. Calls [onDone] with success. */
+    fun exportCsv(resolver: android.content.ContentResolver, uri: android.net.Uri, onDone: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val ok = runCatching {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val code = settings.settings.first().currencyCode
+                    val digits = com.practice.goaltracker.domain.MoneyFormat.fractionDigits(code)
+                    val allGoals = goals.observeAllGoals().first().associateBy { it.id }
+                    val entries = goals.observeEntriesBetween(LocalDate.of(2000, 1, 1), LocalDate.of(2100, 12, 31)).first()
+                        .sortedBy { it.date }
+                    fun q(text: String) = "\"" + text.replace("\"", "\"\"") + "\""
+                    resolver.openOutputStream(uri)?.bufferedWriter()?.use { out ->
+                        out.write("Goal,Goal amount,Date,Type,Amount,Note\n")
+                        entries.forEach { e ->
+                            val goal = allGoals[e.goalId] ?: return@forEach
+                            val amount = java.math.BigDecimal.valueOf(Math.abs(e.amountMinor), digits).toPlainString()
+                            val target = java.math.BigDecimal.valueOf(goal.targetMinor, digits).toPlainString()
+                            val type = if (e.amountMinor >= 0) "Deposit" else "Withdrawal"
+                            out.write("${q(goal.name)},$target,${e.date},$type,$amount,${q(e.note.orEmpty())}\n")
+                        }
+                    } ?: error("No output stream")
+                }
+            }.isSuccess
+            onDone(ok)
+        }
+    }
+
     fun sendTestReminder() {
         reminders.sendTest()
     }
 
     companion object {
         fun factory(container: AppContainer) = viewModelFactory {
-            initializer { SettingsViewModel(container.settingsRepository, container.reminderScheduler) }
+            initializer { SettingsViewModel(container.settingsRepository, container.reminderScheduler, container.goalRepository) }
         }
     }
 }
