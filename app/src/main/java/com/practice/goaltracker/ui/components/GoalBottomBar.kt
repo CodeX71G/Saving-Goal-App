@@ -91,7 +91,7 @@ fun GoalBottomBar(
                 .align(Alignment.TopCenter)
                 .size(FabSize)
                 .shadow(8.dp, CircleShape, ambientColor = Color(0x3316201B), spotColor = Color(0x3316201B))
-                .background(com.practice.goaltracker.ui.theme.CardLight, CircleShape)
+                .background(colors.card, CircleShape)
                 .border(4.dp, colors.navBar, CircleShape)
                 .clickable(onClickLabel = stringResource(R.string.new_goal), role = Role.Button, onClick = onAddClick),
             contentAlignment = Alignment.Center,
@@ -99,7 +99,7 @@ fun GoalBottomBar(
             Icon(
                 painter = painterResource(R.drawable.ic_add),
                 contentDescription = stringResource(R.string.new_goal),
-                tint = com.practice.goaltracker.ui.theme.BrandLight,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(30.dp),
             )
         }

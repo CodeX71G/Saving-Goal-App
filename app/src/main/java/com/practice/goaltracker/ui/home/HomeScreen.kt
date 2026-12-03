@@ -1,6 +1,7 @@
 package com.practice.goaltracker.ui.home
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.key
 import androidx.compose.foundation.gestures.detectDragGestures
 
 import androidx.compose.foundation.ScrollState
@@ -301,6 +302,8 @@ private fun ReorderableRows(
 
     order.forEachIndexed { index, id ->
         val row = byId[id] ?: return@forEachIndexed
+        // key(id): a row keeps its state (and its drag gesture) when its position changes.
+        key(id) {
         if (index > 0 && draggedId != id) GoalRowDivider()
         val isDragged = draggedId == id
         Box(
@@ -367,6 +370,7 @@ private fun ReorderableRows(
                 }
             }
         }
+        }
     }
 }
 
@@ -402,7 +406,6 @@ private fun HomeHeader(onDarkModeClick: () -> Unit, onRemindersClick: () -> Unit
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CircleIconButton(R.drawable.ic_dark_mode, stringResource(R.string.home_dark_mode), onDarkModeClick)
-            CircleIconButton(R.drawable.ic_notifications, stringResource(R.string.home_reminders), onRemindersClick)
         }
     }
 }
