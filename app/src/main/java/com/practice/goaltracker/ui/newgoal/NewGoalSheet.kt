@@ -94,13 +94,16 @@ fun NewGoalSheetContent(
     Column(
         modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
             .navigationBarsPadding()
             .imePadding()
-            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         SheetHeader(state, onBack)
+        Column(
+            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
 
         val nameFocus = remember { FocusRequester() }
         val targetFocus = remember { FocusRequester() }
@@ -238,6 +241,8 @@ fun NewGoalSheetContent(
             }
         }
 
+        }
+
         CreateButton(enabled = !state.isSaving, isEditing = state.isEditing, onClick = onCreate)
     }
 
@@ -369,7 +374,7 @@ private fun LineRow(label: String, isError: Boolean, onClick: () -> Unit, value:
     Row(
         Modifier
             .fillMaxWidth()
-            .height(60.dp)
+            .height(54.dp)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -520,8 +525,7 @@ private fun CreateButton(enabled: Boolean, isEditing: Boolean, onClick: () -> Un
     Box(
         Modifier
             .fillMaxWidth()
-            .padding(top = 4.dp)
-            .height(58.dp)
+            .height(56.dp)
             .clip(PillShape)
             .background(MaterialTheme.colorScheme.primary)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
