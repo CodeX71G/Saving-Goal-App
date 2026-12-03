@@ -445,13 +445,12 @@ private fun TabSwitch(state: HomeUiState, onTabSelect: (HomeTab) -> Unit) {
             selected = state.tab == HomeTab.Active,
             onClick = { onTabSelect(HomeTab.Active) },
         )
-        if (state.completedCount > 0 || state.tab == HomeTab.Completed) {
-            TabPill(
-                label = stringResource(R.string.home_tab_completed, state.completedCount),
-                selected = state.tab == HomeTab.Completed,
-                onClick = { onTabSelect(HomeTab.Completed) },
-            )
-        }
+        // Always there ("Completed 0" when empty); Archived appears only once something is archived.
+        TabPill(
+            label = stringResource(R.string.home_tab_completed, state.completedCount),
+            selected = state.tab == HomeTab.Completed,
+            onClick = { onTabSelect(HomeTab.Completed) },
+        )
         if (state.archivedCount > 0 || state.tab == HomeTab.Archived) {
             TabPill(
                 label = stringResource(R.string.home_tab_archived, state.archivedCount),
