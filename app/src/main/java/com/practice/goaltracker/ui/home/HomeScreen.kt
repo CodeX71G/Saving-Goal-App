@@ -3,6 +3,8 @@ package com.practice.goaltracker.ui.home
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.key
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.offset
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.LaunchedEffect
@@ -43,6 +45,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.runtime.getValue
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -92,6 +95,8 @@ fun HomeScreen(
     onRemindersClick: () -> Unit,
     modifier: Modifier = Modifier,
     onQuickAdd: (String) -> Unit = {},
+    onGoalDeleted: (id: String, name: String) -> Unit = { _, _ -> },
+    onGoalArchived: (id: String, name: String, archived: Boolean) -> Unit = { _, _, _ -> },
 ) {
     val app = LocalContext.current.applicationContext as GoalTrackerApp
     val viewModel: HomeViewModel = viewModel(viewModelStoreOwner = androidx.activity.compose.LocalActivity.current as androidx.activity.ComponentActivity, factory = HomeViewModel.factory(app.container))
@@ -103,6 +108,11 @@ fun HomeScreen(
         onGoalClick = onGoalClick,
         onReorder = viewModel::reorder,
         onQuickAdd = onQuickAdd,
+        onDeleteGoal = { row -> viewModel.deleteGoal(row.id) { onGoalDeleted(row.id, row.name) } },
+        onArchiveGoal = { row ->
+            val archive = state.tab != HomeTab.Archived
+            viewModel.setArchived(row.id, archive) { onGoalArchived(row.id, row.name, archive) }
+        },
         // Same setting as in Settings: flips between Light and Dark.
         onDarkModeClick = { viewModel.setThemeMode(if (isDark) ThemeMode.Light else ThemeMode.Dark) },
         onRemindersClick = onRemindersClick,
@@ -120,8 +130,21 @@ fun HomeContent(
     modifier: Modifier = Modifier,
     onReorder: (List<String>) -> Unit = {},
     onQuickAdd: (String) -> Unit = {},
+    onDeleteGoal: (GoalRowUi) -> Unit = {},
+    onArchiveGoal: (GoalRowUi) -> Unit = {},
 ) {
     val colors = GoalTheme.colors
+    var pendingDelete by remember { mutableStateOf<GoalRowUi?>(null) }
+    pendingDelete?.let { row ->
+        com.practice.goaltracker.ui.components.ConfirmDeleteDialog(
+            name = row.name,
+            onConfirm = {
+                pendingDelete = null
+                onDeleteGoal(row)
+            },
+            onDismiss = { pendingDelete = null },
+        )
+    }
     // Dark mode: the washes use the stronger fill colours, the soft ones vanish on a dark page.
     val sage = if (colors.isDark) colors.sage.fill else colors.sage.background
     val sand = if (colors.isDark) colors.sand.fill else colors.sand.background
@@ -193,6 +216,9 @@ fun HomeContent(
                             onGoalClick = onGoalClick,
                             onReorder = onReorder,
                             onQuickAdd = onQuickAdd,
+                            onSwipeDelete = { pendingDelete = it },
+                            onSwipeArchive = onArchiveGoal,
+                            archiveLabel = stringResource(if (state.tab == HomeTab.Archived) R.string.detail_unarchive else R.string.detail_archive),
                             scroll = scroll,
                             viewport = viewport,
                             topInset = top,
@@ -217,6 +243,9 @@ private fun ReorderableRows(
     onGoalClick: (String) -> Unit,
     onReorder: (List<String>) -> Unit,
     onQuickAdd: (String) -> Unit,
+    onSwipeDelete: (GoalRowUi) -> Unit,
+    onSwipeArchive: (GoalRowUi) -> Unit,
+    archiveLabel: String,
     scroll: ScrollState,
     viewport: FloatArray,
     topInset: Dp,
@@ -307,6 +336,10 @@ private fun ReorderableRows(
         key(id) {
         if (index > 0 && draggedId != id) GoalRowDivider()
         val isDragged = draggedId == id
+        val swipe = remember { androidx.compose.animation.core.Animatable(0f) }
+        val swipeScope = androidx.compose.runtime.rememberCoroutineScope()
+        val reach = with(density) { 96.dp.toPx() }
+        val maxSwipe = with(density) { 132.dp.toPx() }
         Box(
             Modifier
                 // Placed before the drag offset, so this is the row's resting position.
@@ -335,10 +368,75 @@ private fun ReorderableRows(
                         Modifier
                     },
                 )
-                .background(GoalTheme.colors.card),
+                .pointerInput(id) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { },
+                        onHorizontalDrag = { change, dx ->
+                            if (draggedId == null) {
+                                change.consume()
+                                swipeScope.launch { swipe.snapTo((swipe.value + dx).coerceIn(-maxSwipe, maxSwipe)) }
+                            }
+                        },
+                        onDragEnd = {
+                            val at = swipe.value
+                            if (at >= reach) onSwipeDelete(row)
+                            if (at <= -reach) onSwipeArchive(row)
+                            swipeScope.launch { swipe.animateTo(0f, androidx.compose.animation.core.tween(180)) }
+                        },
+                        onDragCancel = { swipeScope.launch { swipe.animateTo(0f, androidx.compose.animation.core.tween(180)) } },
+                    )
+                },
         ) {
-            GoalRow(row = row, onClick = { onGoalClick(row.id) })
+            if (swipe.value != 0f) {
+                SwipeActions(
+                    offset = swipe.value,
+                    reach = reach,
+                    archiveLabel = archiveLabel,
+                    modifier = Modifier.matchParentSize(),
+                )
+            }
+            Box(
+                Modifier
+                    .offset { androidx.compose.ui.unit.IntOffset(swipe.value.toInt(), 0) }
+                    .background(GoalTheme.colors.card),
+            ) {
+                GoalRow(row = row, onClick = { onGoalClick(row.id) })
+            }
         }
+        }
+    }
+}
+
+/** What shows behind a row while it slides: red Delete on the left, Archive on the right. */
+@Composable
+private fun SwipeActions(offset: Float, reach: Float, archiveLabel: String, modifier: Modifier = Modifier) {
+    val delete = offset > 0f
+    val ready = Math.abs(offset) >= reach
+    val base = if (delete) {
+        com.practice.goaltracker.ui.theme.MoneyColors.signalRed(GoalTheme.colors.isDark)
+    } else {
+        Color(0xFF5E7A8C)
+    }
+    Box(
+        modifier.background(if (ready) base else base.copy(alpha = 0.78f)),
+        contentAlignment = if (delete) Alignment.CenterStart else Alignment.CenterEnd,
+    ) {
+        Row(
+            Modifier.padding(horizontal = 24.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                painter = painterResource(if (delete) R.drawable.ic_delete else R.drawable.ic_archive),
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(22.dp),
+            )
+            Text(
+                text = if (delete) stringResource(R.string.action_delete) else archiveLabel,
+                style = MaterialTheme.typography.labelLarge,
+                color = Color.White,
+            )
         }
     }
 }

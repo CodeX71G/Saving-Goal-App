@@ -68,6 +68,10 @@
     <string name="newgoal_error_days">Enter days</string>
     <string name="action_ok">OK</string>
     <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="delete_confirm_title">Delete this goal?</string>
+    <string name="delete_confirm_text">“%1$s” and everything saved in it will be removed. You can undo right after.</string>
+    <string name="home_unarchived">Unarchived %1$s</string>
     <!-- Goal detail -->
     <string name="detail_back">Back</string>
     <string name="detail_more">More options</string>

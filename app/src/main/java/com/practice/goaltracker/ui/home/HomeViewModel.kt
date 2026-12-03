@@ -53,6 +53,21 @@ class HomeViewModel(
         viewModelScope.launch { goals.reorderGoals(orderedIds) }
     }
 
+    /** Soft delete from a swipe; [onDone] lets the shell offer Undo. */
+    fun deleteGoal(id: String, onDone: () -> Unit) {
+        viewModelScope.launch {
+            goals.deleteGoal(id)
+            onDone()
+        }
+    }
+
+    fun setArchived(id: String, archived: Boolean, onDone: () -> Unit) {
+        viewModelScope.launch {
+            goals.setArchived(id, archived)
+            onDone()
+        }
+    }
+
     val uiState: StateFlow<HomeUiState> = combine(
         goals.observeActiveGoals(),
         goals.observeCompletedGoals(),

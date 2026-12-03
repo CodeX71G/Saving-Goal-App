@@ -101,6 +101,24 @@ fun AppShell() {
         controller.isAppearanceLightStatusBars = lightBackground
     }
 
+    // A short Undo message at the bottom; it goes away by itself after 2.5 seconds.
+    val undoBar: (String, suspend () -> Unit) -> Unit = { message, undo ->
+        scope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val timer = launch {
+                kotlinx.coroutines.delay(2_500)
+                snackbarHostState.currentSnackbarData?.dismiss()
+            }
+            val result = snackbarHostState.showSnackbar(
+                message = message,
+                actionLabel = app.getString(R.string.detail_undo),
+                duration = SnackbarDuration.Indefinite,
+            )
+            timer.cancel()
+            if (result == SnackbarResult.ActionPerformed) undo()
+        }
+    }
+
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = MaterialTheme.colorScheme.background,
@@ -131,6 +149,16 @@ fun AppShell() {
                 HomeScreen(
                     onGoalClick = { id -> navController.navigate(GoalDetailRoute(id)) },
                     onRemindersClick = { navController.navigate(RemindersRoute) },
+                    onGoalDeleted = { id, name ->
+                        undoBar(app.getString(R.string.detail_deleted, name)) {
+                            app.container.goalRepository.restoreGoal(id)
+                        }
+                    },
+                    onGoalArchived = { id, name, archived ->
+                        undoBar(app.getString(if (archived) R.string.detail_archived else R.string.home_unarchived, name)) {
+                            app.container.goalRepository.setArchived(id, !archived)
+                        }
+                    },
                     onQuickAdd = { id ->
                         scope.launch {
                             app.container.goalRepository.observeGoal(id).first()?.let { goal ->

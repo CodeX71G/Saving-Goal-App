@@ -101,14 +101,23 @@ fun DetailScreen(
         factory = DetailViewModel.factory(app.container, goalId),
     )
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var confirmDelete by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    if (confirmDelete) {
+        val goal = state.goal
+        com.practice.goaltracker.ui.components.ConfirmDeleteDialog(
+            name = goal?.name.orEmpty(),
+            onConfirm = {
+                confirmDelete = false
+                if (goal != null) viewModel.delete { onDeleted(goal.id, goal.name, false) }
+            },
+            onDismiss = { confirmDelete = false },
+        )
+    }
     DetailContent(
         state = state,
         onBack = onBack,
         onEdit = { state.goal?.let(onEdit) },
-        onDelete = {
-            val goal = state.goal
-            if (goal != null) viewModel.delete { onDeleted(goal.id, goal.name, false) }
-        },
+        onDelete = { confirmDelete = true },
         onAddMoney = { state.goal?.let(onAddMoney) },
         onWithdraw = { state.goal?.let(onWithdraw) },
         onArchive = {
