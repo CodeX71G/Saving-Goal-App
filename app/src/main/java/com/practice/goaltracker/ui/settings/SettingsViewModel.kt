@@ -36,7 +36,7 @@ data class SettingsUiState(
 class SettingsViewModel(
     private val settings: SettingsRepository,
     private val reminders: ReminderScheduler,
-    private val goals: com.practice.goaltracker.data.repository.GoalRepository,
+    private val backups: com.practice.goaltracker.data.backup.BackupManager,
 ) : ViewModel() {
 
     val uiState: StateFlow<SettingsUiState> = settings.settings
@@ -72,30 +72,21 @@ class SettingsViewModel(
         viewModelScope.launch { settings.setAppLockEnabled(enabled) }
     }
 
-    /** Writes every goal and its deposits and withdrawals as a CSV file the user picked. Calls [onDone] with success. */
-    fun exportCsv(resolver: android.content.ContentResolver, uri: android.net.Uri, onDone: (Boolean) -> Unit) {
+    /** Writes a full backup file to the place the user picked. [onDone] gets true on success. */
+    fun backup(resolver: android.content.ContentResolver, uri: android.net.Uri, onDone: (Boolean) -> Unit) {
         viewModelScope.launch {
-            val ok = runCatching {
-                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    val code = settings.settings.first().currencyCode
-                    val digits = com.practice.goaltracker.domain.MoneyFormat.fractionDigits(code)
-                    val allGoals = goals.observeAllGoals().first().associateBy { it.id }
-                    val entries = goals.observeEntriesBetween(LocalDate.of(2000, 1, 1), LocalDate.of(2100, 12, 31)).first()
-                        .sortedBy { it.date }
-                    fun q(text: String) = "\"" + text.replace("\"", "\"\"") + "\""
-                    resolver.openOutputStream(uri)?.bufferedWriter()?.use { out ->
-                        out.write("Goal,Goal amount,Date,Type,Amount,Note\n")
-                        entries.forEach { e ->
-                            val goal = allGoals[e.goalId] ?: return@forEach
-                            val amount = java.math.BigDecimal.valueOf(Math.abs(e.amountMinor), digits).toPlainString()
-                            val target = java.math.BigDecimal.valueOf(goal.targetMinor, digits).toPlainString()
-                            val type = if (e.amountMinor >= 0) "Deposit" else "Withdrawal"
-                            out.write("${q(goal.name)},$target,${e.date},$type,$amount,${q(e.note.orEmpty())}\n")
-                        }
-                    } ?: error("No output stream")
-                }
-            }.isSuccess
-            onDone(ok)
+            onDone(runCatching { backups.backup(resolver, uri) }.isSuccess)
+        }
+    }
+
+    /** Reads a backup file and merges it in. [onDone] gets the counts, or null when the file is not valid. */
+    fun restore(
+        resolver: android.content.ContentResolver,
+        uri: android.net.Uri,
+        onDone: (com.practice.goaltracker.data.backup.RestoreResult?) -> Unit,
+    ) {
+        viewModelScope.launch {
+            onDone(runCatching { backups.restore(resolver, uri) }.getOrNull())
         }
     }
 
@@ -105,7 +96,7 @@ class SettingsViewModel(
 
     companion object {
         fun factory(container: AppContainer) = viewModelFactory {
-            initializer { SettingsViewModel(container.settingsRepository, container.reminderScheduler, container.goalRepository) }
+            initializer { SettingsViewModel(container.settingsRepository, container.reminderScheduler, container.backupManager) }
         }
     }
 }

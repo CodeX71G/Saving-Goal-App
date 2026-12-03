@@ -2,6 +2,11 @@ package com.practice.goaltracker.ui.lock
 
 import android.app.Activity
 import android.app.KeyguardManager
+import android.hardware.biometrics.BiometricManager
+import android.hardware.biometrics.BiometricPrompt
+import android.os.Build
+import android.os.CancellationSignal
+import androidx.core.content.ContextCompat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -42,10 +47,40 @@ fun LockScreen(onUnlocked: () -> Unit) {
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) onUnlocked()
     }
-    fun ask() {
+    val prompting = remember { BooleanArray(1) }
+    fun askKeyguard() {
         val intent = keyguard.createConfirmDeviceCredentialIntent(context.getString(R.string.lock_prompt), null)
         // No screen lock on the phone any more: nothing to ask, so let the user in.
         if (intent == null) onUnlocked() else launcher.launch(intent)
+    }
+    fun ask() {
+        if (Build.VERSION.SDK_INT >= 30 && !prompting[0]) {
+            prompting[0] = true
+            val prompt = BiometricPrompt.Builder(context)
+                .setTitle(context.getString(R.string.lock_prompt))
+                .setAllowedAuthenticators(
+                    BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                        BiometricManager.Authenticators.DEVICE_CREDENTIAL,
+                )
+                .build()
+            prompt.authenticate(
+                CancellationSignal(),
+                ContextCompat.getMainExecutor(context),
+                object : BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult?) {
+                        prompting[0] = false
+                        onUnlocked()
+                    }
+
+                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) {
+                        // Cancelled or no lock set up: stay on this screen; the Unlock button tries again.
+                        prompting[0] = false
+                    }
+                },
+            )
+        } else if (Build.VERSION.SDK_INT < 30) {
+            askKeyguard()
+        }
     }
     LaunchedEffect(Unit) { ask() }
 

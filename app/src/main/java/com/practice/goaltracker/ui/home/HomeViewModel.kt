@@ -107,11 +107,8 @@ internal fun Goal.toRow(currencyCode: String, today: LocalDate): GoalRowUi {
         reachedLabel = completedAt?.let(::shortDate).orEmpty(),
         savedText = money(savedMinor, currencyCode),
         targetText = money(targetMinor, currencyCode),
-        statusText = when (progress.status) {
-            GoalStatus.Ahead -> money(progress.savedMinor - progress.expectedMinor, currencyCode) + " ahead"
-            GoalStatus.Behind -> money(progress.expectedMinor - progress.savedMinor, currencyCode) + " behind"
-            GoalStatus.OnTrack -> "On track"
-        },
+        // Money still to save, like "$49,000 left". Colour still follows ahead / behind.
+        statusText = money((targetMinor - savedMinor).coerceAtLeast(0L), currencyCode) + " left",
     )
 }
 

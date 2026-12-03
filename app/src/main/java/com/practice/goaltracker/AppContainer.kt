@@ -38,5 +38,9 @@ class AppContainer(context: Context) {
 
     val settingsRepository: SettingsRepository by lazy { DataStoreSettingsRepository(settingsDataStore) }
 
+    val backupManager: com.practice.goaltracker.data.backup.BackupManager by lazy {
+        com.practice.goaltracker.data.backup.BackupManager(database, settingsRepository)
+    }
+
     val reminderScheduler: ReminderScheduler by lazy { ReminderScheduler(appContext) }
 }

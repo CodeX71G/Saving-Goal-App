@@ -166,9 +166,12 @@
     <string name="widget_empty">No goals yet</string>
     <string name="widget_empty_hint">Tap to add one</string>
     <string name="settings_data">Data and privacy</string>
-    <string name="settings_export">Export to CSV</string>
-    <string name="settings_export_done">Exported</string>
-    <string name="settings_export_failed">Export failed</string>
+    <string name="settings_backup">Back up data</string>
+    <string name="settings_backup_done">Backup saved</string>
+    <string name="settings_backup_failed">Backup failed</string>
+    <string name="settings_restore">Restore from backup</string>
+    <string name="settings_restore_done">Restored %1$d goals and %2$d entries</string>
+    <string name="settings_restore_failed">This file is not a valid backup</string>
     <string name="settings_app_lock">App lock</string>
     <string name="settings_lock_needs_screen_lock">Set a screen lock on your phone first</string>
     <string name="lock_title">Goal Tracker is locked</string>

@@ -131,14 +131,26 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         }
     }
 
-    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+    val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) {
-            viewModel.exportCsv(context.contentResolver, uri) { ok ->
+            viewModel.backup(context.contentResolver, uri) { ok ->
                 Toast.makeText(
                     context,
-                    if (ok) R.string.settings_export_done else R.string.settings_export_failed,
+                    if (ok) R.string.settings_backup_done else R.string.settings_backup_failed,
                     Toast.LENGTH_SHORT,
                 ).show()
+            }
+        }
+    }
+    val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            viewModel.restore(context.contentResolver, uri) { result ->
+                val message = if (result == null) {
+                    context.getString(R.string.settings_restore_failed)
+                } else {
+                    context.getString(R.string.settings_restore_done, result.goals, result.entries)
+                }
+                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -153,7 +165,8 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         },
         onSendTest = { withPermission(PendingAction.SendTest) },
         onReminderTimeChange = viewModel::setReminderTime,
-        onExport = { exportLauncher.launch("goal-tracker-export.csv") },
+        onBackup = { backupLauncher.launch("goal-tracker-backup.json") },
+        onRestore = { restoreLauncher.launch(arrayOf("application/json", "application/octet-stream", "text/plain", "*/*")) },
         onAppLockChange = { on ->
             val keyguard = context.getSystemService(android.app.KeyguardManager::class.java)
             if (on && !keyguard.isDeviceSecure) {
@@ -177,7 +190,8 @@ fun SettingsContent(
     onSendTest: () -> Unit = {},
     onReminderTimeChange: (Int, Int) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
-    onExport: () -> Unit = {},
+    onBackup: () -> Unit = {},
+    onRestore: () -> Unit = {},
     onAppLockChange: (Boolean) -> Unit = {},
 ) {
     val colors = GoalTheme.colors
@@ -267,9 +281,17 @@ fun SettingsContent(
                 SettingsRow(
                     icon = R.drawable.ic_archive,
                     tint = colors.sky,
-                    title = stringResource(R.string.settings_export),
+                    title = stringResource(R.string.settings_backup),
                     showChevron = true,
-                    onClick = onExport,
+                    onClick = onBackup,
+                )
+                RowDivider()
+                SettingsRow(
+                    icon = R.drawable.ic_replay,
+                    tint = colors.sand,
+                    title = stringResource(R.string.settings_restore),
+                    showChevron = true,
+                    onClick = onRestore,
                 )
                 RowDivider()
                 SettingsRow(
