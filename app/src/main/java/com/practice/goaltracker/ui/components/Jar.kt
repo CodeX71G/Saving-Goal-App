@@ -108,8 +108,8 @@ internal fun JarCanvas(
                 expected = expected?.coerceIn(0f, 1f),
                 ink = jarTint.ink,
                 // Dark mode: glass stays dark and tinted, a white wash would turn it grey.
-                glass = if (isDark) lerp(jarTint.background, jarTint.ink, 0.26f) else lerp(jarTint.background, Color.White, 0.45f),
-                neckGlass = if (isDark) lerp(jarTint.background, jarTint.ink, 0.32f) else lerp(jarTint.background, Color.White, 0.40f),
+                glass = if (isDark) lerp(jarTint.background, jarTint.ink, 0.14f) else lerp(jarTint.background, Color.White, 0.45f),
+                neckGlass = if (isDark) lerp(jarTint.background, jarTint.ink, 0.18f) else lerp(jarTint.background, Color.White, 0.40f),
                 line = lineColor,
                 gold = gold,
             )
