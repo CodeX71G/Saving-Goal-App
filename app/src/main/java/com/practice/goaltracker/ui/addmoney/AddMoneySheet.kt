@@ -79,6 +79,12 @@ fun AddMoneySheetContent(
     modifier: Modifier = Modifier,
 ) {
     var pickingDate by remember { mutableStateOf(false) }
+    val tintColors = GoalTheme.colors.tint(state.tint)
+    val signal = if (state.mode == MoneyMode.Add) {
+        com.practice.goaltracker.ui.theme.MoneyColors.add(tintColors, GoalTheme.colors.isDark)
+    } else {
+        com.practice.goaltracker.ui.theme.MoneyColors.out(tintColors, GoalTheme.colors.isDark)
+    }
     Column(
         modifier
             .fillMaxWidth()
@@ -87,7 +93,7 @@ fun AddMoneySheetContent(
             .imePadding()
             .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
     ) {
-        ModeToggle(state.mode, onModeChange)
+        ModeToggle(state.mode, signal, onModeChange)
         Spacer(Modifier.height(18.dp))
         Text(
             text = state.amountDisplay.ifEmpty { "0" },
@@ -97,7 +103,7 @@ fun AddMoneySheetContent(
                 fontWeight = FontWeight.Medium,
                 letterSpacing = (-0.04).em,
             ),
-            color = if (state.overLimit) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onBackground,
+            color = if (state.overLimit) MaterialTheme.colorScheme.error else signal,
             textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Clip,
@@ -106,19 +112,14 @@ fun AddMoneySheetContent(
         Spacer(Modifier.height(12.dp))
         GoalBar(state)
         Spacer(Modifier.height(14.dp))
-        ChipRow(
+        // Date, daily share and note in one tidy card.
+        DetailsCard(
             state = state,
             onDateClick = { pickingDate = true },
             onDailyShare = onDailyShare,
+            onNoteChange = onNoteChange,
         )
         Spacer(Modifier.height(12.dp))
-        // The note is always open, just above the keypad. Tapping it brings up the keyboard.
-        NoteField(
-            value = state.note,
-            onValueChange = onNoteChange,
-            onDone = { },
-        )
-        Spacer(Modifier.height(8.dp))
         Keypad(state.decimalSeparator, state.fractionDigits > 0, onDigit, onDecimal, onBackspace)
         Spacer(Modifier.height(12.dp))
         SaveButton(state, onSave)
@@ -133,7 +134,7 @@ fun AddMoneySheetContent(
 }
 
 @Composable
-private fun ModeToggle(mode: MoneyMode, onModeChange: (MoneyMode) -> Unit) {
+private fun ModeToggle(mode: MoneyMode, signal: Color, onModeChange: (MoneyMode) -> Unit) {
     val colors = GoalTheme.colors
     Row(
         Modifier
@@ -143,27 +144,27 @@ private fun ModeToggle(mode: MoneyMode, onModeChange: (MoneyMode) -> Unit) {
             .background(colors.key)
             .padding(4.dp),
     ) {
-        ModeItem(stringResource(R.string.addmoney_add), mode == MoneyMode.Add) { onModeChange(MoneyMode.Add) }
-        ModeItem(stringResource(R.string.detail_withdraw), mode == MoneyMode.Withdraw) { onModeChange(MoneyMode.Withdraw) }
+        ModeItem(stringResource(R.string.detail_add_money), mode == MoneyMode.Add, signal) { onModeChange(MoneyMode.Add) }
+        ModeItem(stringResource(R.string.detail_withdraw), mode == MoneyMode.Withdraw, signal) { onModeChange(MoneyMode.Withdraw) }
     }
 }
 
 @Composable
-private fun RowScope.ModeItem(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun RowScope.ModeItem(label: String, selected: Boolean, signal: Color, onClick: () -> Unit) {
     val colors = GoalTheme.colors
     Box(
         Modifier
             .weight(1f)
             .fillMaxHeight()
             .clip(RoundedCornerShape(10.dp))
-            .background(if (selected) colors.card else Color.Transparent)
+            .background(if (selected) signal else Color.Transparent)
             .clickable(role = Role.Tab, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
-            color = if (selected) MaterialTheme.colorScheme.onBackground else colors.mute,
+            color = if (selected) Color.White else colors.mute,
         )
     }
 }
@@ -229,6 +230,116 @@ private fun GoalBar(state: AddMoneyUiState) {
                 maxLines = 1,
             )
         }
+    }
+}
+
+@Composable
+private fun DetailsCard(
+    state: AddMoneyUiState,
+    onDateClick: () -> Unit,
+    onDailyShare: () -> Unit,
+    onNoteChange: (String) -> Unit,
+) {
+    val colors = GoalTheme.colors
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(colors.card),
+    ) {
+        CardRow(
+            icon = R.drawable.ic_calendar_today,
+            label = stringResource(R.string.addmoney_date),
+            onClick = onDateClick,
+        ) {
+            Text(
+                text = if (state.isToday) stringResource(R.string.addmoney_today) else state.dateLabel,
+                style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+        }
+        val daily = state.dailyShareText
+        if (daily != null) {
+            CardDivider()
+            CardRow(
+                icon = R.drawable.ic_water_drop,
+                iconTint = colors.tint(state.tint).ink,
+                label = stringResource(R.string.addmoney_daily_label),
+                onClick = onDailyShare,
+            ) {
+                Text(
+                    text = daily,
+                    style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+            }
+        }
+        CardDivider()
+        CardRow(icon = R.drawable.ic_edit, label = stringResource(R.string.addmoney_note), onClick = null) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                if (state.note.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.addmoney_note_optional),
+                        style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+                        color = colors.mute,
+                    )
+                }
+                BasicTextField(
+                    value = state.note,
+                    onValueChange = onNoteChange,
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(
+                        fontSize = 15.sp,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        textAlign = TextAlign.End,
+                    ),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.onBackground),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CardDivider() {
+    Box(Modifier.padding(start = 46.dp).fillMaxWidth().height(1.dp).background(GoalTheme.colors.line))
+}
+
+/** One line of the card: icon, name on the left, its value on the right. */
+@Composable
+private fun CardRow(
+    icon: Int,
+    label: String,
+    onClick: (() -> Unit)?,
+    iconTint: Color = Color.Unspecified,
+    value: @Composable () -> Unit,
+) {
+    val colors = GoalTheme.colors
+    val click = if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .then(click)
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = if (iconTint == Color.Unspecified) colors.mute else iconTint,
+            modifier = Modifier.size(20.dp),
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp),
+            color = colors.mute,
+            maxLines = 1,
+        )
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { value() }
     }
 }
 

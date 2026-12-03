@@ -92,8 +92,8 @@
     <string name="detail_per_week">per week</string>
     <string name="detail_per_month">per month</string>
     <string name="detail_history">History</string>
-    <string name="detail_deposit">Deposit</string>
-    <string name="detail_withdrawal">Withdrawal</string>
+    <string name="detail_deposit">Add money</string>
+    <string name="detail_withdrawal">Withdraw</string>
     <string name="detail_add_money">Add money</string>
     <string name="detail_withdraw">Withdraw</string>
     <plurals name="detail_entries">
@@ -104,6 +104,9 @@
     <string name="newgoal_save">Save changes</string>
     <!-- Add money -->
     <string name="addmoney_add">Add</string>
+    <string name="addmoney_date">Date</string>
+    <string name="addmoney_daily_label">Daily share</string>
+    <string name="addmoney_note_optional">Optional</string>
     <string name="addmoney_today">Today</string>
     <string name="addmoney_note">Note</string>
     <string name="addmoney_note_hint">Add a note (optional)</string>
@@ -160,8 +163,8 @@
         <item quantity="other">%1$d days ago</item>
     </plurals>
     <string name="calendar_deadline">Deadline</string>
-    <string name="calendar_deposit_at">Deposit \u00B7 %1$s</string>
-    <string name="calendar_withdrawal_at">Withdrawal \u00B7 %1$s</string>
+    <string name="calendar_deposit_at">Add money \u00B7 %1$s</string>
+    <string name="calendar_withdrawal_at">Withdraw \u00B7 %1$s</string>
     <string name="calendar_plus">+%1$s</string>
     <string name="calendar_minus">\u2212%1$s</string>
     <string name="calendar_saved_of">%1$s of %2$s</string>
