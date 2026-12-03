@@ -9,6 +9,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -53,6 +57,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.practice.goaltracker.R
 import com.practice.goaltracker.ui.components.Jar
 import com.practice.goaltracker.ui.theme.GoalTheme
@@ -98,28 +103,31 @@ fun NewGoalSheetContent(
         SheetHeader(state, onBack)
 
         val nameFocus = remember { FocusRequester() }
-        FieldCard(
-            label = if (state.nameError) stringResource(R.string.newgoal_error_name) else stringResource(R.string.newgoal_name),
-            isError = state.nameError,
-            onClick = { nameFocus.requestFocus() },
-        ) {
-            TextValue(
-                value = state.name,
-                onValueChange = onNameChange,
-                keyboardOptions = KeyboardOptions(
-                    capitalization = KeyboardCapitalization.Words,
-                    imeAction = ImeAction.Next,
-                ),
-                modifier = Modifier.fillMaxWidth().focusRequester(nameFocus),
-            )
-        }
+        val targetFocus = remember { FocusRequester() }
+        val daysFocus = remember { FocusRequester() }
+        val noteFocus = remember { FocusRequester() }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            val targetFocus = remember { FocusRequester() }
-            FieldCard(
+        // What the goal is: name and amount.
+        Group {
+            StackedRow(
+                label = if (state.nameError) stringResource(R.string.newgoal_error_name) else stringResource(R.string.newgoal_name),
+                isError = state.nameError,
+                onClick = { nameFocus.requestFocus() },
+            ) {
+                TextValue(
+                    value = state.name,
+                    onValueChange = onNameChange,
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Words,
+                        imeAction = ImeAction.Next,
+                    ),
+                    modifier = Modifier.fillMaxWidth().focusRequester(nameFocus),
+                )
+            }
+            GroupDivider()
+            StackedRow(
                 label = if (state.targetError) stringResource(R.string.newgoal_error_target) else stringResource(R.string.newgoal_target),
                 isError = state.targetError,
-                modifier = Modifier.weight(1f),
                 onClick = { targetFocus.requestFocus() },
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -127,7 +135,7 @@ fun NewGoalSheetContent(
                         text = state.currencySymbol,
                         style = MaterialTheme.typography.titleMedium,
                         color = GoalTheme.colors.mute,
-                        modifier = Modifier.padding(end = 4.dp),
+                        modifier = Modifier.padding(end = 6.dp),
                     )
                     TextValue(
                         value = state.target,
@@ -140,81 +148,84 @@ fun NewGoalSheetContent(
                     )
                 }
             }
-            FieldCard(
-                label = stringResource(R.string.newgoal_starts),
-                isError = false,
-                modifier = Modifier.weight(1f),
-                onClick = { pickerFor = DateField.Start },
-            ) {
-                ValueText(shortDate(state.startDate))
-            }
         }
 
-        ModeSwitch(state.mode, onModeChange)
+        // When: start, and the end either as a date or as a number of days.
+        Group {
+            LineRow(
+                label = stringResource(R.string.newgoal_starts),
+                isError = false,
+                onClick = { pickerFor = DateField.Start },
+            ) { ValueText(shortDate(state.startDate)) }
+            GroupDivider()
+            Box(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) { ModeSwitch(state.mode, onModeChange) }
+            GroupDivider()
+            when (state.mode) {
+                EndMode.ByDate -> LineRow(
+                    label = if (state.endError) stringResource(R.string.newgoal_error_end) else stringResource(R.string.newgoal_ends),
+                    isError = state.endError,
+                    onClick = { pickerFor = DateField.End },
+                ) { ValueText(shortDate(state.byDateEnd)) }
 
-        when (state.mode) {
-            EndMode.ByDate -> FieldCard(
-                label = if (state.endError) stringResource(R.string.newgoal_error_end) else stringResource(R.string.newgoal_ends),
-                isError = state.endError,
-                onClick = { pickerFor = DateField.End },
-            ) {
-                ValueText(shortDate(state.byDateEnd))
-            }
-
-            EndMode.InDays -> {
-                val daysFocus = remember { FocusRequester() }
-                FieldCard(
+                EndMode.InDays -> LineRow(
                     label = if (state.endError) stringResource(R.string.newgoal_error_days) else stringResource(R.string.newgoal_days),
                     isError = state.endError,
                     onClick = { daysFocus.requestFocus() },
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        TextValue(
-                            value = state.days,
-                            onValueChange = onDaysChange,
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.Number,
-                                imeAction = ImeAction.Done,
-                            ),
-                            modifier = Modifier.weight(1f).focusRequester(daysFocus),
+                    val end = state.endDate
+                    if (end != null) {
+                        Text(
+                            text = stringResource(R.string.newgoal_ends_on, shortDate(end)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = GoalTheme.colors.mute,
+                            modifier = Modifier.padding(end = 12.dp),
                         )
-                        val end = state.endDate
-                        if (end != null) {
-                            Text(
-                                text = stringResource(R.string.newgoal_ends_on, shortDate(end)),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = GoalTheme.colors.mute,
-                            )
-                        }
                     }
+                    TextValue(
+                        value = state.days,
+                        onValueChange = onDaysChange,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Number,
+                            imeAction = ImeAction.Done,
+                        ),
+                        endAligned = true,
+                        modifier = Modifier.width(64.dp).focusRequester(daysFocus),
+                    )
                 }
             }
         }
 
-        val noteFocus = remember { FocusRequester() }
-        FieldCard(
-            label = stringResource(R.string.newgoal_note),
-            isError = false,
-            onClick = { noteFocus.requestFocus() },
-        ) {
-            TextValue(
-                value = state.note,
-                onValueChange = onNoteChange,
-                keyboardOptions = KeyboardOptions(
-                    capitalization = KeyboardCapitalization.Sentences,
-                    imeAction = ImeAction.Done,
-                ),
-                modifier = Modifier.fillMaxWidth().focusRequester(noteFocus),
-            )
+        // Why: an optional note.
+        Group {
+            StackedRow(
+                label = stringResource(R.string.newgoal_note),
+                isError = false,
+                onClick = { noteFocus.requestFocus() },
+            ) {
+                TextValue(
+                    value = state.note,
+                    onValueChange = onNoteChange,
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Sentences,
+                        imeAction = ImeAction.Done,
+                    ),
+                    modifier = Modifier.fillMaxWidth().focusRequester(noteFocus),
+                )
+            }
         }
 
-        JarTintKey.entries.chunked(6).forEach { rowKeys ->
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 2.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                rowKeys.forEach { key ->
-                    TintDot(key = key, selected = key == state.tint, onClick = { onTintChange(key) })
+        // The jar colour.
+        Group {
+            StackedRow(label = stringResource(R.string.newgoal_colour), isError = false, onClick = null) {
+                Spacer(Modifier.height(10.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    JarTintKey.entries.chunked(6).forEach { rowKeys ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            rowKeys.forEach { key ->
+                                TintDot(key = key, selected = key == state.tint, onClick = { onTintChange(key) })
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -312,6 +323,58 @@ private fun FieldCard(
     }
 }
 
+/** One white card holding several rows, the same look as the card on the Add money sheet. */
+@Composable
+private fun Group(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(GoalTheme.colors.card),
+        content = content,
+    )
+}
+
+@Composable
+private fun GroupDivider() {
+    Box(Modifier.padding(start = 16.dp).fillMaxWidth().height(1.dp).background(GoalTheme.colors.line))
+}
+
+/** Label above, value below: for text the user types. */
+@Composable
+private fun StackedRow(label: String, isError: Boolean, onClick: (() -> Unit)?, content: @Composable ColumnScope.() -> Unit) {
+    val click = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
+    Column(Modifier.fillMaxWidth().then(click).padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = if (isError) MaterialTheme.colorScheme.error else GoalTheme.colors.mute,
+        )
+        content()
+    }
+}
+
+/** Label on the left, value on the right: for dates and short numbers. */
+@Composable
+private fun LineRow(label: String, isError: Boolean, onClick: () -> Unit, value: @Composable RowScope.() -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(52.dp)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+            color = if (isError) MaterialTheme.colorScheme.error else GoalTheme.colors.mute,
+            modifier = Modifier.weight(1f),
+        )
+        value()
+    }
+}
+
 @Composable
 private fun ValueText(text: String) {
     Text(
@@ -328,12 +391,16 @@ private fun TextValue(
     keyboardOptions: KeyboardOptions,
     modifier: Modifier = Modifier,
     placeholder: String = "",
+    endAligned: Boolean = false,
 ) {
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
         singleLine = true,
-        textStyle = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.onBackground),
+        textStyle = MaterialTheme.typography.titleMedium.copy(
+            color = MaterialTheme.colorScheme.onBackground,
+            textAlign = if (endAligned) androidx.compose.ui.text.style.TextAlign.End else androidx.compose.ui.text.style.TextAlign.Unspecified,
+        ),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         keyboardOptions = keyboardOptions,
         modifier = modifier,
@@ -358,7 +425,7 @@ private fun ModeSwitch(mode: EndMode, onModeChange: (EndMode) -> Unit) {
         Modifier
             .fillMaxWidth()
             .height(42.dp)
-            .clip(PillShape)
+            .clip(RoundedCornerShape(12.dp))
             .background(GoalTheme.colors.key)
             .padding(4.dp),
     ) {
@@ -387,7 +454,7 @@ private fun ModeItem(
     Box(
         modifier
             .fillMaxHeight()
-            .clip(PillShape)
+            .clip(RoundedCornerShape(9.dp))
             .background(if (selected) GoalTheme.colors.card else Color.Transparent)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick),
         contentAlignment = Alignment.Center,
