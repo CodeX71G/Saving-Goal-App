@@ -5,6 +5,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -65,6 +72,7 @@ fun GoalRow(
             .clickable(onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.padding(top = 2.dp)) {
             AnimatedJar(
@@ -75,25 +83,28 @@ fun GoalRow(
                 expected = if (row.isCompleted) null else row.todayFraction,
             )
         }
-        Column(Modifier.weight(1f)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    text = row.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = row.savedText,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1,
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+            Text(
+                text = row.name,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(4.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                // The jar already shows progress, so status is just a small dot before the days left.
+                if (!row.isCompleted) {
+                    val statusColor = when (row.status) {
+                        GoalStatus.Behind -> colors.behind
+                        GoalStatus.OnTrack -> colors.onTrack
+                        GoalStatus.Ahead -> colors.ahead
+                    }
+                    Box(Modifier.size(8.dp).background(statusColor, CircleShape))
+                }
                 Text(
                     text = caption ?: if (row.isCompleted) {
                         stringResource(R.string.home_reached, row.reachedLabel)
@@ -115,37 +126,18 @@ fun GoalRow(
                     )
                 } else {
                     Text(
-                        text = stringResource(R.string.home_of_target, row.targetText),
-                        style = MaterialTheme.typography.bodySmall,
+                        text = buildAnnotatedString {
+                            withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)) {
+                                append(row.savedText)
+                            }
+                            append(" / ")
+                            append(row.targetText)
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
                         color = colors.mute,
                         maxLines = 1,
                     )
                 }
-            }
-            if (!row.isCompleted) {
-                Spacer(Modifier.height(7.dp))
-                ProgressLine(
-                    fraction = row.fill,
-                    todayFraction = row.todayFraction,
-                    fillColor = tint.ink,
-                )
-                Spacer(Modifier.height(3.dp))
-                val statusColor = when (row.status) {
-                    GoalStatus.Behind -> colors.behind
-                    GoalStatus.OnTrack -> colors.onTrack
-                    GoalStatus.Ahead -> colors.ahead
-                }
-                Text(
-                    text = stringResource(
-                        when (row.status) {
-                            GoalStatus.Behind -> R.string.status_behind
-                            GoalStatus.OnTrack -> R.string.status_on_track
-                            GoalStatus.Ahead -> R.string.status_ahead
-                        },
-                    ),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = statusColor,
-                )
             }
         }
     }

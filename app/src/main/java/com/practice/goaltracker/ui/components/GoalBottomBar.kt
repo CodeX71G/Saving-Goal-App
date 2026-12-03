@@ -19,12 +19,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -47,9 +49,9 @@ enum class NavTab(@DrawableRes val icon: Int, val label: Int) {
     Settings(R.drawable.ic_nav_settings, R.string.nav_settings),
 }
 
-private val BarHeight = 60.dp
-private val FabSize = 64.dp
-private val FabRise = 26.dp
+private val BarHeight = 58.dp
+private val FabSize = 60.dp
+private val FabRise = 24.dp
 
 /**
  * Bottom bar "D" from the canvas: solid dark green, white icons and labels,
@@ -64,26 +66,28 @@ fun GoalBottomBar(
     modifier: Modifier = Modifier,
 ) {
     val colors = GoalTheme.colors
-    Box(modifier = modifier.fillMaxWidth()) {
-        Column(
+    // A floating capsule with a little space around it, so the list shows at its sides and below.
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+    ) {
+        Row(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(top = FabRise)
                 .fillMaxWidth()
-                .background(colors.navBar)
-                .windowInsetsPadding(WindowInsets.navigationBars),
+                .height(BarHeight)
+                .shadow(10.dp, RoundedCornerShape(30.dp), ambientColor = Color(0x4016201B), spotColor = Color(0x4016201B))
+                .clip(RoundedCornerShape(30.dp))
+                .background(colors.navBar),
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(BarHeight),
-            ) {
-                BarTab(NavTab.Goals, selected == NavTab.Goals, onTabClick, Modifier.weight(1f))
-                BarTab(NavTab.Insights, selected == NavTab.Insights, onTabClick, Modifier.weight(1f))
-                Spacer(Modifier.width(FabSize + 12.dp))
-                BarTab(NavTab.Calendar, selected == NavTab.Calendar, onTabClick, Modifier.weight(1f))
-                BarTab(NavTab.Settings, selected == NavTab.Settings, onTabClick, Modifier.weight(1f))
-            }
+            BarTab(NavTab.Goals, selected == NavTab.Goals, onTabClick, Modifier.weight(1f))
+            BarTab(NavTab.Insights, selected == NavTab.Insights, onTabClick, Modifier.weight(1f))
+            Spacer(Modifier.width(FabSize + 12.dp))
+            BarTab(NavTab.Calendar, selected == NavTab.Calendar, onTabClick, Modifier.weight(1f))
+            BarTab(NavTab.Settings, selected == NavTab.Settings, onTabClick, Modifier.weight(1f))
         }
         // Sits half above the bar. The Box is taller than the bar, so touches still land.
         Box(
