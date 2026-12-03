@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -145,7 +144,24 @@ fun HomeContent(
         },
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(MaterialTheme.colorScheme.background)
+            .drawBehind {
+                // Two soft colour washes behind the header, like the canvas.
+                drawRect(
+                    Brush.radialGradient(
+                        listOf(sage.copy(alpha = if (colors.isDark) 0.55f else 0.75f), Color.Transparent),
+                        center = Offset(size.width * 0.1f, 0f),
+                        radius = size.width * 0.8f,
+                    ),
+                )
+                drawRect(
+                    Brush.radialGradient(
+                        listOf(sand.copy(alpha = if (colors.isDark) 0.4f else 0.6f), Color.Transparent),
+                        center = Offset(size.width * 0.95f, size.width * 0.25f),
+                        radius = size.width * 0.6f,
+                    ),
+                )
+            },
     ) { top, bottom ->
         if (!state.isLoading) {
             val scroll = rememberScrollState()
@@ -418,8 +434,11 @@ private fun CircleIconButton(icon: Int, description: String, onClick: () -> Unit
 @Composable
 private fun TabSwitch(state: HomeUiState, onTabSelect: (HomeTab) -> Unit) {
     Row(
-        Modifier.padding(start = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(22.dp),
+        Modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(GoalTheme.colors.card)
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         TabPill(
             label = stringResource(R.string.home_tab_active, state.activeCount),
@@ -443,32 +462,22 @@ private fun TabSwitch(state: HomeUiState, onTabSelect: (HomeTab) -> Unit) {
 
 @Composable
 private fun TabPill(label: String, selected: Boolean, onClick: () -> Unit) {
-    // Plain words; the open one is darker and has a short line under it.
-    val content = if (selected) MaterialTheme.colorScheme.onBackground else GoalTheme.colors.mute
-    Column(
+    val background = if (selected) MaterialTheme.colorScheme.onBackground else Color.Transparent
+    val content = if (selected) MaterialTheme.colorScheme.background else GoalTheme.colors.mute
+    Box(
         Modifier
+            .height(30.dp)
+            .clip(RoundedCornerShape(15.dp))
+            .background(background)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-            .padding(vertical = 6.dp),
-        horizontalAlignment = Alignment.Start,
+            .padding(horizontal = 12.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-            color = content,
-            maxLines = 1,
-        )
-        Spacer(Modifier.height(4.dp))
-        Box(
-            Modifier
-                .height(2.dp)
-                .width(if (selected) 24.dp else 0.dp)
-                .background(content),
-        )
+        Text(text = label, style = MaterialTheme.typography.labelLarge, color = content, maxLines = 1)
     }
 }
 
-/** An empty jar and one word, shown when the list has no goals. */
+/** Dashed box with an empty jar, shown when the list has no goals. */
 @Composable
 private fun EmptyBox(tab: HomeTab) {
     Column(
