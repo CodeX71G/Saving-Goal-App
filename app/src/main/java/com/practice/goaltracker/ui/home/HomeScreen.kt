@@ -387,8 +387,7 @@ private fun HomeHeader(onDarkModeClick: () -> Unit, onRemindersClick: () -> Unit
     ) {
         Text(
             text = stringResource(R.string.app_name),
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onBackground,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

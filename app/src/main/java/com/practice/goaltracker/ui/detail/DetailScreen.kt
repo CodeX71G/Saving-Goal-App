@@ -471,13 +471,20 @@ private fun DoneStatsCard(state: DetailUiState) {
 
 @Composable
 private fun RatesCard(rates: DetailRates) {
-    // One quiet line instead of a three-box card.
-    Text(
-        text = rates.perDay + " " + stringResource(R.string.detail_per_day),
-        style = MaterialTheme.typography.bodyMedium,
-        color = GoalTheme.colors.mute,
-        modifier = Modifier.padding(start = 4.dp),
-    )
+    val colors = GoalTheme.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min)
+            .clip(RoundedCornerShape(8.dp))
+            .background(colors.card),
+    ) {
+        RateCell(rates.perDay, stringResource(R.string.detail_per_day))
+        RateDivider()
+        RateCell(rates.perWeek, stringResource(R.string.detail_per_week))
+        RateDivider()
+        RateCell(rates.perMonth, stringResource(R.string.detail_per_month))
+    }
 }
 
 @Composable
