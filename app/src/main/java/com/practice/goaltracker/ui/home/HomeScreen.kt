@@ -135,21 +135,18 @@ fun HomeContent(
                     .verticalScroll(rememberScrollState())
                     .padding(top = top, bottom = bottom),
             ) {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(start = 20.dp, end = 16.dp, top = 10.dp, bottom = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = stringResource(R.string.home_title),
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
-                    )
-                    if (state.completedCount > 0 || state.tab == HomeTab.Completed) {
+                // No "My goals" title: the header already says where you are. The Active / Completed
+                // switch only appears once there is a completed goal.
+                if (state.completedCount > 0 || state.tab == HomeTab.Completed) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 12.dp),
+                    ) {
                         TabSwitch(state, onTabSelect)
                     }
+                } else {
+                    Spacer(Modifier.height(10.dp))
                 }
                 if (state.rows.isEmpty()) {
                     EmptyBox(state.tab)
