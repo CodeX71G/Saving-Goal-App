@@ -84,6 +84,7 @@ internal fun JarCanvas(
     val jarTint = colors.tint(tint)
     val gold = colors.gold
     val lineColor = MaterialTheme.colorScheme.onBackground
+    val isDark = colors.isDark
 
     val w = width.value
     val bodyH = bodyHeight.value
@@ -106,8 +107,9 @@ internal fun JarCanvas(
                 leaving = coinsLeaving(),
                 expected = expected?.coerceIn(0f, 1f),
                 ink = jarTint.ink,
-                glass = lerp(jarTint.background, Color.White, 0.45f),
-                neckGlass = lerp(jarTint.background, Color.White, 0.40f),
+                // Dark mode: glass stays dark and tinted, a white wash would turn it grey.
+                glass = if (isDark) lerp(jarTint.background, jarTint.ink, 0.14f) else lerp(jarTint.background, Color.White, 0.45f),
+                neckGlass = if (isDark) lerp(jarTint.background, jarTint.ink, 0.18f) else lerp(jarTint.background, Color.White, 0.40f),
                 line = lineColor,
                 gold = gold,
             )

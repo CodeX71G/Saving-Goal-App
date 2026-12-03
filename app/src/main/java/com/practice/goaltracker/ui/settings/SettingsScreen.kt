@@ -355,7 +355,7 @@ private fun SettingsRow(
         Box(
             Modifier
                 .size(38.dp)
-                .background(tint.background, RoundedCornerShape(13.dp)),
+                .background(if (GoalTheme.colors.isDark) tint.fill else tint.background, RoundedCornerShape(13.dp)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -400,7 +400,7 @@ private fun ReminderSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit)
         checked = checked,
         onCheckedChange = onCheckedChange,
         colors = SwitchDefaults.colors(
-            checkedThumbColor = GoalTheme.colors.lime,
+            checkedThumbColor = if (GoalTheme.colors.isDark) MaterialTheme.colorScheme.onPrimary else GoalTheme.colors.lime,
             checkedTrackColor = MaterialTheme.colorScheme.primary,
             checkedBorderColor = Color.Transparent,
             uncheckedThumbColor = GoalTheme.colors.mute,
