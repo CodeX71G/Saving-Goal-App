@@ -195,6 +195,11 @@ fun DetailContent(
                 ) {
                     Spacer(Modifier.height(16.dp))
                     Hero(state, animationsPaused)
+                    val goalNote = goal.note?.trim().orEmpty()
+                    if (goalNote.isNotEmpty()) {
+                        Spacer(Modifier.height(20.dp))
+                        GoalNote(goalNote, state.tint)
+                    }
                     val rates = state.rates
                     if (state.isCompleted) {
                         Spacer(Modifier.height(16.dp))
@@ -310,6 +315,40 @@ private fun CircleIconButton(icon: Int, description: String, onClick: () -> Unit
 }
 
 /** Big jar on a shelf at the left, status, saved amount and days left at the right. */
+/** Why the goal is kept: a short line with a coloured rule on its left, right under the jar. */
+@Composable
+private fun GoalNote(text: String, tint: JarTintKey) {
+    val colors = GoalTheme.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min)
+            .padding(horizontal = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(
+            Modifier
+                .width(3.dp)
+                .fillMaxHeight()
+                .clip(RoundedCornerShape(2.dp))
+                .background(colors.tint(tint).ink),
+        )
+        Column {
+            Text(
+                text = stringResource(R.string.newgoal_note),
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                color = colors.mute,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 23.sp),
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+        }
+    }
+}
+
 @Composable
 private fun Hero(state: DetailUiState, animationsPaused: Boolean) {
     val colors = GoalTheme.colors
