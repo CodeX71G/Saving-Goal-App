@@ -71,7 +71,7 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun InsightsScreen(modifier: Modifier = Modifier) {
     val app = LocalContext.current.applicationContext as GoalTrackerApp
-    val viewModel: InsightsViewModel = viewModel(factory = InsightsViewModel.factory(app.container))
+    val viewModel: InsightsViewModel = viewModel(viewModelStoreOwner = androidx.activity.compose.LocalActivity.current as androidx.activity.ComponentActivity, factory = InsightsViewModel.factory(app.container))
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     InsightsContent(
         state = state,

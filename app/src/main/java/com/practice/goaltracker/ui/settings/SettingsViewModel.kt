@@ -41,7 +41,16 @@ class SettingsViewModel(
 
     val uiState: StateFlow<SettingsUiState> = settings.settings
         .map { SettingsUiState(it.themeMode, currencyOption(it.currencyCode), it.remindersEnabled, it.reminderTime, it.appLockEnabled) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
+        // Start from the saved values (already loaded for the theme), so no switch flips on screen.
+        .stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            kotlinx.coroutines.runBlocking {
+                settings.settings.first().let {
+                    SettingsUiState(it.themeMode, currencyOption(it.currencyCode), it.remindersEnabled, it.reminderTime, it.appLockEnabled)
+                }
+            },
+        )
 
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch { settings.setThemeMode(mode) }

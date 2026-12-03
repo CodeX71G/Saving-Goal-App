@@ -81,7 +81,7 @@ fun CalendarScreen(
     modifier: Modifier = Modifier,
 ) {
     val app = LocalContext.current.applicationContext as GoalTrackerApp
-    val viewModel: CalendarViewModel = viewModel(factory = CalendarViewModel.factory(app.container))
+    val viewModel: CalendarViewModel = viewModel(viewModelStoreOwner = androidx.activity.compose.LocalActivity.current as androidx.activity.ComponentActivity, factory = CalendarViewModel.factory(app.container))
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     CalendarContent(
         state = state,

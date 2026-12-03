@@ -79,6 +79,13 @@ fun AppShell() {
     val scope = rememberCoroutineScope()
     val app = LocalContext.current.applicationContext as GoalTrackerApp
     val newGoalViewModel: NewGoalViewModel = viewModel(factory = NewGoalViewModel.factory(app.container))
+    // Tab screens' view models live as long as the activity and start at once, so a tab
+    // opens already filled instead of loading in front of the user.
+    val activity = androidx.activity.compose.LocalActivity.current as androidx.activity.ComponentActivity
+    viewModel<com.practice.goaltracker.ui.home.HomeViewModel>(activity, factory = com.practice.goaltracker.ui.home.HomeViewModel.factory(app.container))
+    viewModel<com.practice.goaltracker.ui.insights.InsightsViewModel>(activity, factory = com.practice.goaltracker.ui.insights.InsightsViewModel.factory(app.container))
+    viewModel<com.practice.goaltracker.ui.calendar.CalendarViewModel>(activity, factory = com.practice.goaltracker.ui.calendar.CalendarViewModel.factory(app.container))
+    viewModel<com.practice.goaltracker.ui.settings.SettingsViewModel>(activity, factory = com.practice.goaltracker.ui.settings.SettingsViewModel.factory(app.container))
     var showAddMoney by rememberSaveable { mutableStateOf(false) }
     val addMoneyViewModel: AddMoneyViewModel = viewModel(factory = AddMoneyViewModel.factory(app.container))
 
@@ -117,7 +124,7 @@ fun AppShell() {
             navController = navController,
             startDestination = GoalsRoute,
             modifier = Modifier,
-            enterTransition = { EnterTransition.None },
+            enterTransition = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(140)) },
             exitTransition = { ExitTransition.None },
         ) {
             composable<GoalsRoute> {

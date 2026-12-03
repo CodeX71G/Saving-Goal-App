@@ -132,7 +132,7 @@ class InsightsViewModel(
                 goals = rows,
             )
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InsightsUiState())
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, InsightsUiState())
 
     fun selectMonth(month: YearMonth) {
         selectedMonth.value = month

@@ -93,7 +93,7 @@ class CalendarViewModel(
         ) { entries, allGoals, appSettings, pick ->
             buildState(shown, entries, allGoals, appSettings.currencyCode, pick)
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CalendarUiState())
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, CalendarUiState())
 
     fun previousMonth() {
         month.value = month.value.minusMonths(1)

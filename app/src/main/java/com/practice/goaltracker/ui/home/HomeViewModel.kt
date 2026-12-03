@@ -74,7 +74,7 @@ class HomeViewModel(
             archivedCount = archived.size,
             rows = shown.map { it.toRow(appSettings.currencyCode, today) },
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, HomeUiState())
 
     fun selectTab(tab: HomeTab) {
         selectedTab.value = tab

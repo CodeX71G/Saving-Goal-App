@@ -94,7 +94,7 @@ fun HomeScreen(
     onQuickAdd: (String) -> Unit = {},
 ) {
     val app = LocalContext.current.applicationContext as GoalTrackerApp
-    val viewModel: HomeViewModel = viewModel(factory = HomeViewModel.factory(app.container))
+    val viewModel: HomeViewModel = viewModel(viewModelStoreOwner = androidx.activity.compose.LocalActivity.current as androidx.activity.ComponentActivity, factory = HomeViewModel.factory(app.container))
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val isDark = GoalTheme.colors.isDark
     HomeContent(

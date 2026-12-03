@@ -88,7 +88,7 @@ private enum class PendingAction { EnableReminders, SendTest }
 @Composable
 fun SettingsScreen(modifier: Modifier = Modifier) {
     val app = LocalContext.current.applicationContext as GoalTrackerApp
-    val viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.factory(app.container))
+    val viewModel: SettingsViewModel = viewModel(viewModelStoreOwner = androidx.activity.compose.LocalActivity.current as androidx.activity.ComponentActivity, factory = SettingsViewModel.factory(app.container))
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val version = remember {
