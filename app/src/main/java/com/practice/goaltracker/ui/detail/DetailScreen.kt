@@ -471,25 +471,20 @@ private fun DoneStatsCard(state: DetailUiState) {
 
 @Composable
 private fun RatesCard(rates: DetailRates) {
-    // One quiet line instead of a card with three boxes: "$28 per day · $196 per week · $840 per month".
-    val ink = MaterialTheme.colorScheme.onBackground
-    val perDay = stringResource(R.string.detail_per_day)
-    val perWeek = stringResource(R.string.detail_per_week)
-    val perMonth = stringResource(R.string.detail_per_month)
-    Text(
-        text = buildAnnotatedString {
-            listOf(rates.perDay to perDay, rates.perWeek to perWeek, rates.perMonth to perMonth)
-                .forEachIndexed { index, (value, label) ->
-                    if (index > 0) append("  \u00B7  ")
-                    withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = ink)) { append(value) }
-                    append(" ")
-                    append(label.lowercase())
-                }
-        },
-        style = MaterialTheme.typography.bodyMedium,
-        color = GoalTheme.colors.mute,
-        modifier = Modifier.padding(horizontal = 4.dp),
-    )
+    val colors = GoalTheme.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min)
+            .clip(RoundedCornerShape(26.dp))
+            .background(colors.card),
+    ) {
+        RateCell(rates.perDay, stringResource(R.string.detail_per_day))
+        RateDivider()
+        RateCell(rates.perWeek, stringResource(R.string.detail_per_week))
+        RateDivider()
+        RateCell(rates.perMonth, stringResource(R.string.detail_per_month))
+    }
 }
 
 @Composable
