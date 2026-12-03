@@ -399,22 +399,6 @@ private class AmountTransformation(private val symbol: String) : androidx.compos
     }
 }
 
-/** Small rounded tile in the goal's colour with a white icon. */
-@Composable
-private fun IconTile(icon: Int, accent: JarTint) {
-    Box(
-        Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(accent.fill),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            painter = painterResource(icon),
-            contentDescription = null,
-            tint = Color.White,
-            modifier = Modifier.size(17.dp),
-        )
-    }
-}
-
 /** One compact line: label on the left, the typed value on the right. */
 @Composable
 private fun FieldLine(label: String, isError: Boolean, onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
