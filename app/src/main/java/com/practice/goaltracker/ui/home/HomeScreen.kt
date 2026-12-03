@@ -122,8 +122,9 @@ fun HomeContent(
     onQuickAdd: (String) -> Unit = {},
 ) {
     val colors = GoalTheme.colors
-    val sage = colors.sage.background
-    val sand = colors.sand.background
+    // Dark mode: the washes use the stronger fill colours, the soft ones vanish on a dark page.
+    val sage = if (colors.isDark) colors.sage.fill else colors.sage.background
+    val sand = if (colors.isDark) colors.sand.fill else colors.sand.background
     ScreenFrame(
         header = {
             Column {
@@ -148,14 +149,14 @@ fun HomeContent(
                 // Two soft colour washes behind the header, like the canvas.
                 drawRect(
                     Brush.radialGradient(
-                        listOf(sage.copy(alpha = 0.75f), Color.Transparent),
+                        listOf(sage.copy(alpha = if (colors.isDark) 0.55f else 0.75f), Color.Transparent),
                         center = Offset(size.width * 0.1f, 0f),
                         radius = size.width * 0.8f,
                     ),
                 )
                 drawRect(
                     Brush.radialGradient(
-                        listOf(sand.copy(alpha = 0.6f), Color.Transparent),
+                        listOf(sand.copy(alpha = if (colors.isDark) 0.4f else 0.6f), Color.Transparent),
                         center = Offset(size.width * 0.95f, size.width * 0.25f),
                         radius = size.width * 0.6f,
                     ),
