@@ -20,7 +20,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.ui.draw.alpha
+import com.practice.goaltracker.ui.theme.PillShape
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
@@ -141,8 +144,9 @@ fun DetailContent(
 ) {
     var editing by remember { mutableStateOf<DetailEntryUi?>(null) }
     editing?.let { entry ->
-        EditEntryDialog(
+        EditEntrySheet(
             entry = entry,
+            currencySymbol = com.practice.goaltracker.domain.MoneyFormat.symbol(state.currencyCode),
             onDismiss = { editing = null },
             onSave = { amount, note ->
                 onEditEntry(entry.id, amount, note)
@@ -602,55 +606,152 @@ private fun HistoryHeader(count: Int) {
     }
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-private fun EditEntryDialog(
+private fun EditEntrySheet(
     entry: DetailEntryUi,
+    currencySymbol: String,
     onDismiss: () -> Unit,
     onSave: (amount: String, note: String) -> Unit,
     onDelete: () -> Unit,
 ) {
+    val colors = GoalTheme.colors
+    val signal = if (entry.isDeposit) {
+        com.practice.goaltracker.ui.theme.MoneyColors.signalGreen(colors.isDark)
+    } else {
+        com.practice.goaltracker.ui.theme.MoneyColors.signalRed(colors.isDark)
+    }
     var amount by remember(entry.id) { mutableStateOf(entry.plainAmount) }
     var note by remember(entry.id) { mutableStateOf(entry.note.orEmpty()) }
-    androidx.compose.material3.AlertDialog(
+    val valid = (amount.toBigDecimalOrNull()?.signum() ?: 0) > 0
+    androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = GoalTheme.colors.card,
-        title = { Text(stringResource(R.string.detail_entry_edit)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                androidx.compose.material3.OutlinedTextField(
+        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+        containerColor = MaterialTheme.colorScheme.background,
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
+                .padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
+        ) {
+            // What this entry is, always spelled out, and when it was made.
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    Modifier
+                        .height(32.dp)
+                        .clip(PillShape)
+                        .background(signal.copy(alpha = 0.16f))
+                        .padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(if (entry.isDeposit) R.drawable.ic_south_west else R.drawable.ic_north_east),
+                        contentDescription = null,
+                        tint = signal,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = stringResource(if (entry.isDeposit) R.string.detail_deposit else R.string.detail_withdrawal),
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
+                        color = signal,
+                    )
+                }
+                Text(entry.dateLabel, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp), color = colors.mute)
+            }
+            Spacer(Modifier.height(28.dp))
+            Text(
+                stringResource(R.string.detail_entry_amount),
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                color = colors.mute,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = currencySymbol,
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 32.sp, fontWeight = FontWeight.Medium),
+                    color = signal,
+                )
+                Spacer(Modifier.width(8.dp))
+                androidx.compose.foundation.text.BasicTextField(
                     value = amount,
                     onValueChange = { amount = it.filter { c -> c.isDigit() || c == '.' } },
-                    label = { Text(stringResource(R.string.detail_entry_amount)) },
                     singleLine = true,
+                    textStyle = MaterialTheme.typography.titleMedium.copy(
+                        fontSize = 44.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = signal,
+                    ),
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(signal),
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                         keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal,
                     ),
-                )
-                androidx.compose.material3.OutlinedTextField(
-                    value = note,
-                    onValueChange = { note = it },
-                    label = { Text(stringResource(R.string.addmoney_note)) },
-                    singleLine = true,
+                    modifier = Modifier.weight(1f),
                 )
             }
-        },
-        confirmButton = {
-            androidx.compose.material3.TextButton(onClick = { onSave(amount, note) }) {
-                Text(stringResource(R.string.newgoal_save))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(colors.line))
+            Spacer(Modifier.height(24.dp))
+            Text(
+                stringResource(R.string.addmoney_note),
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                color = colors.mute,
+            )
+            Spacer(Modifier.height(4.dp))
+            androidx.compose.foundation.text.BasicTextField(
+                value = note,
+                onValueChange = { note = it },
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(
+                    fontSize = 17.sp,
+                    color = MaterialTheme.colorScheme.onBackground,
+                ),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.onBackground),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+            )
+            Box(Modifier.fillMaxWidth().height(1.dp).background(colors.line))
+            Spacer(Modifier.height(28.dp))
+            // Save is the one main button, in the entry's own colour.
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(56.dp)
+                    .alpha(if (valid) 1f else 0.4f)
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(signal)
+                    .clickable(enabled = valid, role = Role.Button) { onSave(amount, note) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    stringResource(R.string.newgoal_save),
+                    style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
+                    color = Color.White,
+                )
             }
-        },
-        dismissButton = {
-            Row {
-                androidx.compose.material3.TextButton(onClick = onDelete) {
-                    Text(
-                        stringResource(R.string.addmoney_delete),
-                        color = com.practice.goaltracker.ui.theme.MoneyColors.signalRed(GoalTheme.colors.isDark),
-                    )
-                }
-                androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+            Spacer(Modifier.height(4.dp))
+            // Delete is small, red and apart from Save.
+            Box(
+                Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .clickable(role = Role.Button, onClick = onDelete)
+                    .padding(horizontal = 24.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    stringResource(R.string.addmoney_delete),
+                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
+                    color = com.practice.goaltracker.ui.theme.MoneyColors.signalRed(colors.isDark),
+                )
             }
-        },
-    )
+        }
+    }
 }
 
 @Composable
@@ -713,7 +814,7 @@ private fun EntryRow(entry: DetailEntryUi, tint: JarTintKey, onClick: () -> Unit
         }
         Column(Modifier.weight(1f)) {
             Text(
-                text = entry.note ?: stringResource(
+                text = stringResource(
                     if (entry.isDeposit) R.string.detail_deposit else R.string.detail_withdrawal,
                 ),
                 style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
@@ -722,7 +823,7 @@ private fun EntryRow(entry: DetailEntryUi, tint: JarTintKey, onClick: () -> Unit
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = entry.dateLabel,
+                text = if (entry.note != null) entry.dateLabel + " \u00B7 " + entry.note else entry.dateLabel,
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 16.sp),
                 color = colors.mute,
                 maxLines = 1,
