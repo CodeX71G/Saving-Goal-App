@@ -130,7 +130,15 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                     ),
                 )
             }
-            PendingAction.SendTest -> viewModel.sendTestReminder()
+            PendingAction.SendTest -> if (!viewModel.sendTestReminder()) {
+                // The phone blocks this app's notifications: open its notification page.
+                runCatching {
+                    context.startActivity(
+                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+                    )
+                }
+            }
         }
     }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->

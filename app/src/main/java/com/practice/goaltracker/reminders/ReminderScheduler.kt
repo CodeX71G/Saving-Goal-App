@@ -33,7 +33,7 @@ class ReminderScheduler(context: Context) {
         val work = WorkManager.getInstance(appContext)
         work.cancelUniqueWork(OLD_WORK_NAME)
         if (enabled) {
-            scheduleNext(time)
+            runCatching { scheduleNext(time) }
             // Safety net: about once an hour re-arm the alarm and post a missed reminder.
             work.enqueueUniquePeriodicWork(
                 WATCHDOG_NAME,
@@ -53,15 +53,20 @@ class ReminderScheduler(context: Context) {
         if (!next.isAfter(now)) next = next.plusDays(1)
         val triggerAt = next.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         val pending = pendingIntent()
-        // An alarm-clock alarm is the most dependable kind: Android never delays it for Doze or
-        // battery saving, and it needs no special permission. Tapping its icon opens the app.
-        val open = PendingIntent.getActivity(
-            appContext,
-            0,
-            Intent(appContext, MainActivity::class.java),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-        alarms.setAlarmClock(AlarmManager.AlarmClockInfo(triggerAt, open), pending)
+        // Exact alarms need SCHEDULE_EXACT_ALARM on Android 12+. It is granted by itself on
+        // Android 12 and 13, but not on 14+, and the app never asks for it. Without it the alarm
+        // is a "while idle" one: no permission, still fires in Doze, at most a few minutes late.
+        // Calling an exact method without the permission throws, which once broke reminders.
+        val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
+        runCatching {
+            if (exact) {
+                alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
+            } else {
+                alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
+            }
+        }.onFailure {
+            runCatching { alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending) }
+        }
     }
 
     private fun cancel() {
@@ -75,13 +80,8 @@ class ReminderScheduler(context: Context) {
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
-    /** Posts a test notification right now. */
-    fun sendTest() {
-        val request = OneTimeWorkRequestBuilder<ReminderWorker>()
-            .setInputData(workDataOf(ReminderWorker.KEY_TEST to true))
-            .build()
-        WorkManager.getInstance(appContext).enqueue(request)
-    }
+    /** Posts a test notification right now (directly, no background job that could wait). */
+    fun sendTest(): Boolean = ReminderNotifier.showTest(appContext)
 
     private companion object {
         const val OLD_WORK_NAME = "daily_reminder"

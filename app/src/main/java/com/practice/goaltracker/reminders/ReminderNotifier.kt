@@ -24,7 +24,9 @@ object ReminderNotifier {
     private const val MAX_SHOWN = 5
     private val BrandColor = 0xFF1F5F4A.toInt()
 
-    fun showDue(context: Context, due: List<Reminder>) {
+    /** Returns true when at least one notification was posted. */
+    fun showDue(context: Context, due: List<Reminder>): Boolean {
+        var any = false
         due.take(MAX_SHOWN).forEach { reminder ->
             val text = when (reminder.kind) {
                 ReminderKind.Deadline -> context.getString(
@@ -33,34 +35,33 @@ object ReminderNotifier {
                 )
                 ReminderKind.Deposit -> context.getString(R.string.notif_deposit_today)
             }
-            post(context, "${reminder.goal.id}-${reminder.kind}".hashCode(), reminder.goal.name, text)
+            if (post(context, "${reminder.goal.id}-${reminder.kind}".hashCode(), reminder.goal.name, text)) any = true
         }
+        return any
     }
 
     /** The plain daily reminder, when no goal has anything specific due. */
-    fun showDaily(context: Context) {
+    fun showDaily(context: Context): Boolean =
         post(
             context,
             DAILY_ID,
             context.getString(R.string.app_name),
             context.getString(R.string.notif_daily_text),
         )
-    }
 
-    fun showTest(context: Context) {
+    fun showTest(context: Context): Boolean =
         post(
             context,
             TEST_ID,
             context.getString(R.string.notif_test_title),
             context.getString(R.string.notif_test_text),
         )
-    }
 
     @SuppressLint("MissingPermission")
-    private fun post(context: Context, id: Int, title: String, text: String) {
+    private fun post(context: Context, id: Int, title: String, text: String): Boolean {
         val manager = NotificationManagerCompat.from(context)
         // False when the permission was refused (Android 13+) or notifications are switched off.
-        if (!manager.areNotificationsEnabled()) return
+        if (!manager.areNotificationsEnabled()) return false
         ensureChannel(context)
 
         val open = PendingIntent.getActivity(
@@ -79,7 +80,7 @@ object ReminderNotifier {
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .build()
-        manager.notify(id, notification)
+        return runCatching { manager.notify(id, notification) }.isSuccess
     }
 
     private fun ensureChannel(context: Context) {

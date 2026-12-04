@@ -14,16 +14,12 @@ object ReminderRunner {
     /** A missed reminder is still posted if it is at most this late. */
     private val LATE_LIMIT: Duration = Duration.ofHours(8)
 
-    /**
-     * Posts today's reminder once. Every day with reminders on gets one notification: the goals
-     * that are due, or a general "add money" when nothing is due and no money was added today.
-     */
+    /** Posts today's reminder once: the goals that are due, or the plain daily one. */
     suspend fun postDueToday(context: Context) {
         val container = (context.applicationContext as GoalTrackerApp).container
         val settings = container.settingsRepository.settings.first()
         if (!settings.remindersEnabled) return
         if (ReminderState.postedToday(context, settings.reminderTime)) return
-        ReminderState.markPostedToday(context, settings.reminderTime)
 
         val today = LocalDate.now()
         val goals = container.goalRepository.observeActiveGoals().first()
@@ -32,10 +28,10 @@ object ReminderRunner {
             .toSet()
         val due = ReminderPlanner.plan(goals, deposited, today, includeToday = true)
             .filter { it.date == today }
-        when {
-            due.isNotEmpty() -> ReminderNotifier.showDue(context, due)
-            goals.isNotEmpty() && deposited.isEmpty() -> ReminderNotifier.showDaily(context)
-        }
+        // Every day gets a reminder: the goals that are due, otherwise the plain daily one.
+        val posted = if (due.isNotEmpty()) ReminderNotifier.showDue(context, due) else ReminderNotifier.showDaily(context)
+        // Marked only when something really reached the phone, so a blocked try is retried later.
+        if (posted) ReminderState.markPostedToday(context, settings.reminderTime)
     }
 
     /** If today's reminder time has passed (by up to 8 hours) and nothing was posted, post it now. */

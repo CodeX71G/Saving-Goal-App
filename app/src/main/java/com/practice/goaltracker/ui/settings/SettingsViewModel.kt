@@ -99,9 +99,8 @@ class SettingsViewModel(
         }
     }
 
-    fun sendTestReminder() {
-        reminders.sendTest()
-    }
+    /** False when the phone blocks this app's notifications. */
+    fun sendTestReminder(): Boolean = reminders.sendTest()
 
     companion object {
         fun factory(container: AppContainer) = viewModelFactory {
