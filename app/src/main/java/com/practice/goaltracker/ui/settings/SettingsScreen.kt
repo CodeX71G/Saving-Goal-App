@@ -116,17 +116,21 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
     }
     // Android 13+ asks before the first notification. The tapped action waits for the answer.
     var pendingAction by remember { mutableStateOf<PendingAction?>(null) }
+    // A time picked while reminders were off: saved together with turning them on.
+    var enableAt by remember { mutableStateOf<java.time.LocalTime?>(null) }
     fun perform(action: PendingAction) {
         when (action) {
             PendingAction.EnableReminders -> {
-                viewModel.setRemindersEnabled(true)
+                val picked = enableAt
+                enableAt = null
+                if (picked != null) viewModel.enableRemindersAt(picked) else viewModel.setRemindersEnabled(true)
                 notice = SettingsNotice(
                     icon = R.drawable.ic_notifications,
                     tone = com.practice.goaltracker.ui.components.NoticeTone.Success,
                     title = context.getString(R.string.notice_reminders_on_title),
                     message = context.getString(
                         R.string.notice_reminders_on_text,
-                        DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(state.reminderTime),
+                        DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(picked ?: state.reminderTime),
                     ),
                 )
             }
@@ -144,7 +148,13 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         val action = pendingAction
         pendingAction = null
-        if (granted && action != null) perform(action)
+        if (granted && action != null) {
+            perform(action)
+        } else {
+            // Notifications refused: keep the picked time anyway, reminders stay off.
+            enableAt?.let { viewModel.setReminderTime(it.hour, it.minute) }
+            enableAt = null
+        }
     }
     fun withPermission(action: PendingAction) {
         val missing = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -232,7 +242,15 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             }
         },
         onSendTest = { withPermission(PendingAction.SendTest) },
-        onReminderTimeChange = viewModel::setReminderTime,
+        onReminderTimeChange = { hour, minute ->
+            if (state.remindersEnabled) {
+                viewModel.setReminderTime(hour, minute)
+            } else {
+                // Picking a time (OK) also turns the reminder on.
+                enableAt = java.time.LocalTime.of(hour, minute)
+                withPermission(PendingAction.EnableReminders)
+            }
+        },
         onBackup = { backupLauncher.launch("goal-tracker-backup.json") },
         onRestore = { restoreLauncher.launch(arrayOf("application/json", "application/octet-stream", "text/plain", "*/*")) },
         onAppLockChange = { on ->

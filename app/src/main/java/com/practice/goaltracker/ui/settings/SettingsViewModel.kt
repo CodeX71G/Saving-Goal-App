@@ -64,7 +64,19 @@ class SettingsViewModel(
     fun setRemindersEnabled(enabled: Boolean) {
         viewModelScope.launch {
             settings.setRemindersEnabled(enabled)
-            reminders.sync(enabled, uiState.value.reminderTime)
+            val time = settings.settings.first().reminderTime
+            if (enabled) reminders.markArmed()
+            reminders.sync(enabled, time)
+        }
+    }
+
+    /** Saves [time] and turns reminders on at it, in one step (used when a time is picked). */
+    fun enableRemindersAt(time: LocalTime) {
+        viewModelScope.launch {
+            settings.setReminderMinutes(time.hour * 60 + time.minute)
+            settings.setRemindersEnabled(true)
+            reminders.markArmed()
+            reminders.sync(true, time)
         }
     }
 
@@ -73,6 +85,7 @@ class SettingsViewModel(
         viewModelScope.launch {
             settings.setReminderMinutes(hour * 60 + minute)
             val now = settings.settings.first()
+            if (now.remindersEnabled) reminders.markArmed()
             reminders.sync(now.remindersEnabled, now.reminderTime, reschedule = true)
         }
     }

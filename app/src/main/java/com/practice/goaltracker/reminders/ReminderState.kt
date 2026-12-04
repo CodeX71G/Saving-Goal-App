@@ -8,6 +8,7 @@ import java.time.LocalTime
 object ReminderState {
     private const val FILE = "reminder_state"
     private const val KEY_LAST = "last_posted"
+    private const val KEY_ARMED = "armed_at"
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
@@ -20,4 +21,12 @@ object ReminderState {
     fun markPostedToday(context: Context, time: LocalTime) {
         prefs(context).edit().putString(KEY_LAST, mark(time)).apply()
     }
+
+    /** Remembers when the user turned reminders on or picked a new time. */
+    fun markArmed(context: Context) {
+        prefs(context).edit().putLong(KEY_ARMED, System.currentTimeMillis()).apply()
+    }
+
+    /** When reminders were last turned on or given a new time (0 for older versions). */
+    fun armedAt(context: Context): Long = prefs(context).getLong(KEY_ARMED, 0L)
 }

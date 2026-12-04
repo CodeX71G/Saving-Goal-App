@@ -41,6 +41,11 @@ object ReminderRunner {
         if (!settings.remindersEnabled || ReminderState.postedToday(context, settings.reminderTime)) return
         val now = LocalDateTime.now()
         val due = now.toLocalDate().atTime(settings.reminderTime)
+        // Only a reminder that was really set before its time counts as missed. Turning reminders
+        // on (or picking a time) after today's time has passed waits for tomorrow, instead of
+        // popping up the next time the app is opened.
+        val dueMillis = due.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        if (ReminderState.armedAt(context) > dueMillis) return
         if (!now.isBefore(due) && Duration.between(due, now) <= LATE_LIMIT) postDueToday(context)
     }
 }

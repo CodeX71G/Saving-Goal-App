@@ -58,11 +58,18 @@ class ReminderScheduler(context: Context) {
         // is a "while idle" one: no permission, still fires in Doze, at most a few minutes late.
         // Calling an exact method without the permission throws, which once broke reminders.
         val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
+        val backup = pendingIntent(BACKUP_REQUEST_CODE)
         runCatching {
             if (exact) {
                 alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
+                alarms.cancel(backup)
             } else {
-                alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
+                // A plain "while idle" alarm may come up to an hour late (Android 12+). So two
+                // alarms, no permission needed for either: a 10 minute window that is on time
+                // while the phone is in use, and the "while idle" one for when it sleeps.
+                // Whichever comes first posts; the other finds it already done.
+                alarms.setWindow(AlarmManager.RTC_WAKEUP, triggerAt, WINDOW_MILLIS, pending)
+                alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, backup)
             }
         }.onFailure {
             runCatching { alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending) }
@@ -71,11 +78,15 @@ class ReminderScheduler(context: Context) {
 
     private fun cancel() {
         alarms.cancel(pendingIntent())
+        alarms.cancel(pendingIntent(BACKUP_REQUEST_CODE))
     }
 
-    private fun pendingIntent(): PendingIntent = PendingIntent.getBroadcast(
+    /** Call when the user turns reminders on or picks a time, so only later times count as missed. */
+    fun markArmed() = ReminderState.markArmed(appContext)
+
+    private fun pendingIntent(requestCode: Int = REQUEST_CODE): PendingIntent = PendingIntent.getBroadcast(
         appContext,
-        REQUEST_CODE,
+        requestCode,
         Intent(appContext, ReminderReceiver::class.java).setAction(ReminderReceiver.ACTION_FIRE),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
@@ -87,5 +98,7 @@ class ReminderScheduler(context: Context) {
         const val OLD_WORK_NAME = "daily_reminder"
         const val WATCHDOG_NAME = "reminder_watchdog"
         const val REQUEST_CODE = 4101
+        const val BACKUP_REQUEST_CODE = 4102
+        const val WINDOW_MILLIS = 10 * 60 * 1000L
     }
 }
