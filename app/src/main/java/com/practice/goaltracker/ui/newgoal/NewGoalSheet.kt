@@ -82,6 +82,8 @@ private enum class DateField { Start, End }
 private const val MILLIS_PER_DAY = 86_400_000L
 
 /** The form inside the New goal bottom sheet. Stateless: the ViewModel owns the values. */
+// The constraints are used (maxHeight below); the check misses it in this call shape.
+@android.annotation.SuppressLint("UnusedBoxWithConstraintsScope")
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun NewGoalSheetContent(
@@ -109,7 +111,7 @@ fun NewGoalSheetContent(
     ) {
     // The form and Create need 404 dp; a slim header (40 dp and its gap) fits on top when there is
     // room. On 360 x 800 that is true with the usual keyboard (about 300 dp).
-    val roomForSlimHeader = maxHeight >= 452.dp
+    val roomForSlimHeader = this.maxHeight >= 452.dp
     Column(
         Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
