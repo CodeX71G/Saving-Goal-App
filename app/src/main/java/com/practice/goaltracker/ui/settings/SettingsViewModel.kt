@@ -26,7 +26,7 @@ data class CurrencyOption(val code: String, val name: String, val symbol: String
 }
 
 data class SettingsUiState(
-    val themeMode: ThemeMode = ThemeMode.System,
+    val themeMode: ThemeMode = ThemeMode.Light,
     val currency: CurrencyOption = currencyOption("USD"),
     val remindersEnabled: Boolean = false,
     val reminderTime: LocalTime = LocalTime.of(20, 0),
