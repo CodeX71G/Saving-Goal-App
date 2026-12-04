@@ -33,7 +33,7 @@ class DataStoreSettingsRepository(
             AppSettings(
                 themeMode = prefs[Keys.THEME_MODE]
                     ?.let { name -> ThemeMode.entries.firstOrNull { it.name == name } }
-                    ?: ThemeMode.Light,
+                    ?: ThemeMode.System,
                 currencyCode = prefs[Keys.CURRENCY] ?: defaultCurrencyCode,
                 remindersEnabled = prefs[Keys.REMINDERS] ?: false,
                 reminderMinutes = (prefs[Keys.REMINDER_MINUTES] ?: AppSettings.DEFAULT_REMINDER_MINUTES)
