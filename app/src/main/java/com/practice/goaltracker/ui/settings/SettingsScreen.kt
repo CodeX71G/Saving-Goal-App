@@ -330,14 +330,6 @@ fun SettingsContent(
                     onClick = { showTimePicker = true },
                     trailing = { ReminderSwitch(state.remindersEnabled, onRemindersChange) },
                 )
-                RowDivider()
-                SettingsRow(
-                    icon = R.drawable.ic_check_circle,
-                    tint = colors.sage,
-                    title = stringResource(R.string.settings_send_test),
-                    showChevron = true,
-                    onClick = onSendTest,
-                )
             }
 
             SectionLabel(R.string.settings_money)

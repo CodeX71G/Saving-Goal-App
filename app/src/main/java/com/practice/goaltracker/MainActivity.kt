@@ -53,7 +53,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             // The user's choice from Settings; "System" follows the phone.
             val themeMode by remember { settings.settings.map { it.themeMode } }
-                .collectAsStateWithLifecycle(initialValue = ThemeMode.System)
+                .collectAsStateWithLifecycle(initialValue = ThemeMode.Light)
             val darkTheme = when (themeMode) {
                 ThemeMode.System -> isSystemInDarkTheme()
                 ThemeMode.Light -> false
