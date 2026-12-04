@@ -2,6 +2,7 @@ package com.practice.goaltracker.reminders
 
 import android.content.Context
 import java.time.LocalDate
+import java.time.LocalTime
 
 /** Remembers the day the daily reminder was last posted, so it is never posted twice or skipped silently. */
 object ReminderState {
@@ -10,10 +11,13 @@ object ReminderState {
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
-    fun postedToday(context: Context): Boolean =
-        prefs(context).getString(KEY_LAST, null) == LocalDate.now().toString()
+    /** The mark is the day plus the reminder time, so choosing a new time today lets it fire again. */
+    private fun mark(time: LocalTime) = "${LocalDate.now()} $time"
 
-    fun markPostedToday(context: Context) {
-        prefs(context).edit().putString(KEY_LAST, LocalDate.now().toString()).apply()
+    fun postedToday(context: Context, time: LocalTime): Boolean =
+        prefs(context).getString(KEY_LAST, null) == mark(time)
+
+    fun markPostedToday(context: Context, time: LocalTime) {
+        prefs(context).edit().putString(KEY_LAST, mark(time)).apply()
     }
 }

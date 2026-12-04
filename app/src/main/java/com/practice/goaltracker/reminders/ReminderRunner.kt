@@ -20,9 +20,10 @@ object ReminderRunner {
      */
     suspend fun postDueToday(context: Context) {
         val container = (context.applicationContext as GoalTrackerApp).container
-        if (!container.settingsRepository.settings.first().remindersEnabled) return
-        if (ReminderState.postedToday(context)) return
-        ReminderState.markPostedToday(context)
+        val settings = container.settingsRepository.settings.first()
+        if (!settings.remindersEnabled) return
+        if (ReminderState.postedToday(context, settings.reminderTime)) return
+        ReminderState.markPostedToday(context, settings.reminderTime)
 
         val today = LocalDate.now()
         val goals = container.goalRepository.observeActiveGoals().first()
@@ -41,7 +42,7 @@ object ReminderRunner {
     suspend fun catchUp(context: Context) {
         val container = (context.applicationContext as GoalTrackerApp).container
         val settings = container.settingsRepository.settings.first()
-        if (!settings.remindersEnabled || ReminderState.postedToday(context)) return
+        if (!settings.remindersEnabled || ReminderState.postedToday(context, settings.reminderTime)) return
         val now = LocalDateTime.now()
         val due = now.toLocalDate().atTime(settings.reminderTime)
         if (!now.isBefore(due) && Duration.between(due, now) <= LATE_LIMIT) postDueToday(context)
