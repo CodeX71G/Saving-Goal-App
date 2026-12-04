@@ -43,4 +43,9 @@ class AppContainer(context: Context) {
     }
 
     val reminderScheduler: ReminderScheduler by lazy { ReminderScheduler(appContext) }
+
+    /** Decides when a milestone celebration shows. */
+    val milestones: com.practice.goaltracker.milestones.MilestoneTracker by lazy {
+        com.practice.goaltracker.milestones.MilestoneTracker(appContext, database, goalRepository, settingsRepository)
+    }
 }

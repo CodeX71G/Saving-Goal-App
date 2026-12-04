@@ -78,6 +78,9 @@ fun AppShell() {
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val app = LocalContext.current.applicationContext as GoalTrackerApp
+    fun checkMilestones() {
+        app.container.applicationScope.launch { runCatching { app.container.milestones.check() } }
+    }
     val newGoalViewModel: NewGoalViewModel = viewModel(factory = NewGoalViewModel.factory(app.container))
     // Tab screens' view models live as long as the activity and start at once, so a tab
     // opens already filled instead of loading in front of the user.
@@ -271,8 +274,12 @@ fun AppShell() {
                 onNoteOpenChange = addMoneyViewModel::setNoteOpen,
                 onSave = {
                     // The goal flips to its Done view by itself when this entry reaches the target.
+                    val adding = addMoneyState.mode == MoneyMode.Add
                     addMoneyViewModel.save {
-                        scope.launch { addMoneySheetState.hide() }.invokeOnCompletion { showAddMoney = false }
+                        scope.launch { addMoneySheetState.hide() }.invokeOnCompletion {
+                            showAddMoney = false
+                            if (adding) checkMilestones()
+                        }
                     }
                 },
             )
@@ -300,12 +307,30 @@ fun AppShell() {
                 onNoteChange = newGoalViewModel::setNote,
                 onBack = { scope.launch { sheetState.hide() }.invokeOnCompletion { showNewGoal = false } },
                 onCreate = {
+                    val creating = !newGoalState.isEditing
                     newGoalViewModel.save {
-                        scope.launch { sheetState.hide() }.invokeOnCompletion { showNewGoal = false }
+                        scope.launch { sheetState.hide() }.invokeOnCompletion {
+                            showNewGoal = false
+                            if (creating) checkMilestones()
+                        }
                     }
                 },
             )
         }
+    }
+
+    // Milestone celebration: confetti, the small card and a short marimba sound.
+    val celebration by app.container.milestones.pending.collectAsStateWithLifecycle()
+    val celebrationSounds = com.practice.goaltracker.ui.components.rememberCelebrationSounds()
+    celebration?.let { c ->
+        androidx.compose.runtime.LaunchedEffect(c.key) {
+            kotlinx.coroutines.delay(220)
+            celebrationSounds.play(c.sound)
+        }
+        com.practice.goaltracker.ui.components.CelebrationDialog(
+            celebration = c,
+            onDismiss = app.container.milestones::dismiss,
+        )
     }
 }
 

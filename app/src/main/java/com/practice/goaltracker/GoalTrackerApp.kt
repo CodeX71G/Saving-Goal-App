@@ -35,6 +35,11 @@ class GoalTrackerApp : Application() {
                 }
         }
 
+        // Milestones already reached before this version are stored quietly, so they never pop up.
+        container.applicationScope.launch(Dispatchers.IO) {
+            runCatching { container.milestones.baseline() }
+        }
+
         // Keep the daily reminder job in step with the saved on/off choice.
         container.applicationScope.launch {
             val saved = container.settingsRepository.settings.first()
