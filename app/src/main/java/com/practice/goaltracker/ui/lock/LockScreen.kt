@@ -1,9 +1,5 @@
 package com.practice.goaltracker.ui.lock
 
-import com.practice.goaltracker.ui.theme.BrandLight
-import com.practice.goaltracker.ui.theme.CardLight
-import com.practice.goaltracker.ui.theme.InkLight
-import com.practice.goaltracker.ui.theme.OnBrandLight
 
 import android.app.Activity
 import android.app.KeyguardManager
@@ -16,7 +12,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -26,9 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,10 +31,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.practice.goaltracker.R
 
 /** Shown while App lock is on. Asks for the phone's PIN, pattern or fingerprint. */
@@ -89,29 +82,38 @@ fun LockScreen(onUnlocked: () -> Unit) {
     }
     LaunchedEffect(Unit) { ask() }
 
+    // The fingerprint sheet covers the lower half, so the jar and the app name sit higher up
+    // and stay in sight behind it.
+    val colors = com.practice.goaltracker.ui.theme.GoalTheme.colors
     Column(
         Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .systemBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
     ) {
+        Spacer(Modifier.weight(0.55f))
         Box(
             Modifier
-                .size(72.dp)
-                .background(BrandLight, CircleShape),
+                .size(width = 96.dp, height = 108.dp)
+                .clip(RoundedCornerShape(28.dp))
+                .background(colors.tint(com.practice.goaltracker.ui.theme.JarTintKey.Sage).background),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_nav_goals),
-                contentDescription = null,
-                tint = OnBrandLight,
-                modifier = Modifier.size(36.dp),
+            com.practice.goaltracker.ui.components.Jar(
+                fill = 0.55f,
+                tint = com.practice.goaltracker.ui.theme.JarTintKey.Sage,
+                width = 58.dp,
+                bodyHeight = 64.dp,
             )
         }
-        Spacer(Modifier.height(4.dp))
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(18.dp))
+        Text(
+            text = stringResource(R.string.app_name),
+            style = MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp, lineHeight = 32.sp),
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        Spacer(Modifier.height(28.dp))
         Box(
             Modifier
                 .width(200.dp)
@@ -128,5 +130,6 @@ fun LockScreen(onUnlocked: () -> Unit) {
                 color = MaterialTheme.colorScheme.onPrimary,
             )
         }
+        Spacer(Modifier.weight(1.45f))
     }
 }
