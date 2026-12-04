@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -107,9 +108,11 @@ fun NewGoalSheetContent(
             .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        SheetHeader(state, onBack, onCreate)
+        SheetHeader(state, onBack)
+        val formScroll = rememberScrollState()
+        Box(Modifier.weight(1f, fill = false)) {
         Column(
-            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+            Modifier.verticalScroll(formScroll),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
 
@@ -235,23 +238,59 @@ fun NewGoalSheetContent(
         }
 
         // The jar colour.
+        // One line that swipes sideways, so the whole form fits on the screen with Create below.
         Group {
-            StackedRow(label = stringResource(R.string.newgoal_colour), isError = false, onClick = null) {
-                Spacer(Modifier.height(4.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                    JarTintKey.entries.chunked(6).forEach { rowKeys ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            rowKeys.forEach { key ->
-                                TintDot(key = key, selected = key == state.tint, onClick = { onTintChange(key) })
-                            }
-                        }
+            Row(
+                Modifier.fillMaxWidth().height(58.dp).padding(start = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.newgoal_colour),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = GoalTheme.colors.mute,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.width(104.dp),
+                )
+                val dots = androidx.compose.foundation.rememberScrollState()
+                val stepPx = with(androidx.compose.ui.platform.LocalDensity.current) { 46.dp.roundToPx() }
+                androidx.compose.runtime.LaunchedEffect(Unit) {
+                    // Start with the chosen colour in sight (it can be far right when editing).
+                    dots.scrollTo((JarTintKey.entries.indexOf(state.tint) - 2).coerceAtLeast(0) * stepPx)
+                }
+                Row(
+                    Modifier
+                        .weight(1f)
+                        .horizontalScroll(dots)
+                        .padding(end = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    JarTintKey.entries.forEach { key ->
+                        TintDot(key = key, selected = key == state.tint, onClick = { onTintChange(key) })
                     }
                 }
             }
         }
 
         }
+        // A soft fade at the bottom edge when more of the form is below, so a cut row reads as
+        // "scroll for more" instead of looking broken (small phones, or with the keyboard open).
+        if (formScroll.canScrollForward) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(28.dp)
+                    .background(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                            listOf(Color.Transparent, MaterialTheme.colorScheme.background),
+                        ),
+                    ),
+            )
+        }
+        }
 
+        CreateButton(enabled = !state.isSaving, isEditing = state.isEditing, onClick = onCreate)
     }
 
     when (pickerFor) {
@@ -272,12 +311,12 @@ fun NewGoalSheetContent(
 }
 
 @Composable
-private fun SheetHeader(state: NewGoalUiState, onBack: () -> Unit, onCreate: () -> Unit) {
+private fun SheetHeader(state: NewGoalUiState, onBack: () -> Unit) {
     val tint = GoalTheme.colors.tint(state.tint)
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Box(
             Modifier
@@ -321,22 +360,6 @@ private fun SheetHeader(state: NewGoalUiState, onBack: () -> Unit, onCreate: () 
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 )
             }
-        }
-        // Create sits at the top, always in sight, so the whole form below can scroll freely.
-        Box(
-            Modifier
-                .height(42.dp)
-                .clip(PillShape)
-                .background(MaterialTheme.colorScheme.primary)
-                .clickable(enabled = !state.isSaving, role = Role.Button, onClick = onCreate)
-                .padding(horizontal = 20.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = stringResource(if (state.isEditing) R.string.newgoal_save_short else R.string.newgoal_create_short),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onPrimary,
-            )
         }
     }
 }
