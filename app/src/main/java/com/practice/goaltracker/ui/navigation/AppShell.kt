@@ -276,10 +276,9 @@ fun AppShell() {
                     // The goal flips to its Done view by itself when this entry reaches the target.
                     val adding = addMoneyState.mode == MoneyMode.Add
                     addMoneyViewModel.save {
-                        scope.launch { addMoneySheetState.hide() }.invokeOnCompletion {
-                            showAddMoney = false
-                            if (adding) checkMilestones()
-                        }
+                        // Checked at once, so the jar's coin sounds already know a celebration is coming.
+                        if (adding) checkMilestones()
+                        scope.launch { addMoneySheetState.hide() }.invokeOnCompletion { showAddMoney = false }
                     }
                 },
             )

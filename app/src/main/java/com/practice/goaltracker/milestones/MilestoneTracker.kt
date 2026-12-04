@@ -82,11 +82,14 @@ class MilestoneTracker(
         val fresh = all.filter { it.key !in shown }
         if (fresh.isEmpty()) return@withLock
         prefs.edit().putStringSet(KEY_SHOWN, shown + fresh.map { it.key }).apply()
+        com.practice.goaltracker.ui.components.CelebrationGate.active = true
         _pending.value = fresh.maxByOrNull { it.rank }
     }
 
     fun dismiss() {
         _pending.value = null
+        // Keep the coins quiet a moment longer, in case the jar is still dropping them.
+        com.practice.goaltracker.ui.components.CelebrationGate.active = false
     }
 
     /** True when this call did the first-run baseline. */

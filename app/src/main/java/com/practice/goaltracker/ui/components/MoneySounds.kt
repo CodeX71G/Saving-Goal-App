@@ -26,11 +26,13 @@ class MoneySounds(context: Context) {
     private val chingId = pool.load(context, R.raw.coin_ching, 1)
 
     fun coin() {
+        if (CelebrationGate.active) return
         pool.play(coinId, 1f, 1f, 1, 0, 1f)
     }
 
     /** Register "cha-ching" once the last coin has landed. */
     fun ching() {
+        if (CelebrationGate.active) return
         pool.play(chingId, 0.9f, 0.9f, 1, 0, 1f)
     }
 
@@ -47,4 +49,13 @@ fun rememberMoneySounds(): MoneySounds {
     val sounds = remember { MoneySounds(context) }
     DisposableEffect(sounds) { onDispose { sounds.release() } }
     return sounds
+}
+
+/**
+ * True while a milestone celebration is on screen. Its own sound plays then, so the coin sounds
+ * of the jar stay quiet (the coins still drop, without sound).
+ */
+object CelebrationGate {
+    @Volatile
+    var active: Boolean = false
 }

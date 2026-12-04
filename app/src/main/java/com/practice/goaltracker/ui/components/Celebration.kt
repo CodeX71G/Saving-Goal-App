@@ -347,9 +347,9 @@ private fun spawn(list: MutableList<Piece>, effect: CelebrationEffect, w: Float,
             burst()
         }
         CelebrationEffect.Coins -> {
-            repeat(55) {
+            repeat(70) {
                 list += Piece(
-                    x = r(10f * d, w - 10f * d), y = -r(10f * d, h * 0.9f), vx = r(-0.4f, 0.4f) * d, vy = r(2f, 4f) * d,
+                    x = r(10f * d, w - 10f * d), y = -r(10f * d, h * 0.35f), vx = r(-0.4f, 0.4f) * d, vy = r(4f, 7f) * d,
                     kind = COIN, color = Gold, w = r(11f, 16f) * d, h = 0f,
                     angle = r(0f, 6.3f), spin = r(0.08f, 0.2f), sway = 0f,
                 )

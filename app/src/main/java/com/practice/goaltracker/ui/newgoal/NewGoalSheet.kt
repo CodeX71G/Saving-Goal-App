@@ -107,7 +107,7 @@ fun NewGoalSheetContent(
             .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        SheetHeader(state, onBack)
+        SheetHeader(state, onBack, onCreate)
         Column(
             Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -252,11 +252,6 @@ fun NewGoalSheetContent(
 
         }
 
-        // While the keyboard is up the button steps aside, so the field being typed in and the
-        // rows below it are not covered. It comes back as soon as the keyboard closes.
-        if (!WindowInsets.isImeVisible) {
-            CreateButton(enabled = !state.isSaving, isEditing = state.isEditing, onClick = onCreate)
-        }
     }
 
     when (pickerFor) {
@@ -277,7 +272,7 @@ fun NewGoalSheetContent(
 }
 
 @Composable
-private fun SheetHeader(state: NewGoalUiState, onBack: () -> Unit) {
+private fun SheetHeader(state: NewGoalUiState, onBack: () -> Unit, onCreate: () -> Unit) {
     val tint = GoalTheme.colors.tint(state.tint)
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 4.dp),
@@ -322,6 +317,22 @@ private fun SheetHeader(state: NewGoalUiState, onBack: () -> Unit) {
                     color = GoalTheme.colors.mute,
                 )
             }
+        }
+        // Create sits at the top, always in sight, so the whole form below can scroll freely.
+        Box(
+            Modifier
+                .height(42.dp)
+                .clip(PillShape)
+                .background(MaterialTheme.colorScheme.primary)
+                .clickable(enabled = !state.isSaving, role = Role.Button, onClick = onCreate)
+                .padding(horizontal = 20.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = stringResource(if (state.isEditing) R.string.newgoal_save_short else R.string.newgoal_create_short),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onPrimary,
+            )
         }
     }
 }

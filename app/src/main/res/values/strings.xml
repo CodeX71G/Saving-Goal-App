@@ -63,6 +63,8 @@
     <string name="newgoal_ends_on">Ends %1$s</string>
     <string name="newgoal_per_day">%1$s a day</string>
     <string name="newgoal_create">Create goal</string>
+    <string name="newgoal_create_short">Create</string>
+    <string name="newgoal_save_short">Save</string>
     <string name="newgoal_error_name">Enter a name</string>
     <string name="newgoal_error_target">Enter an amount</string>
     <string name="newgoal_error_end">Pick a later date</string>
