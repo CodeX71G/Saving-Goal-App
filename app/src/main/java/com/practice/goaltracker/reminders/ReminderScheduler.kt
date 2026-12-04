@@ -5,9 +5,13 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
+import com.practice.goaltracker.MainActivity
+import java.util.concurrent.TimeUnit
 import com.practice.goaltracker.domain.ReminderPlanner
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -30,8 +34,20 @@ class ReminderScheduler(context: Context) {
     /** Turns the daily alarm on or off to match the saved setting. Safe to call any time. */
     fun sync(enabled: Boolean, time: LocalTime = ReminderPlanner.REMINDER_TIME, reschedule: Boolean = false) {
         // The old WorkManager job (earlier versions) is gone for good.
-        WorkManager.getInstance(appContext).cancelUniqueWork(OLD_WORK_NAME)
-        if (enabled) scheduleNext(time) else cancel()
+        val work = WorkManager.getInstance(appContext)
+        work.cancelUniqueWork(OLD_WORK_NAME)
+        if (enabled) {
+            scheduleNext(time)
+            // Safety net: about once an hour re-arm the alarm and post a missed reminder.
+            work.enqueueUniquePeriodicWork(
+                WATCHDOG_NAME,
+                ExistingPeriodicWorkPolicy.UPDATE,
+                PeriodicWorkRequestBuilder<ReminderWatchdogWorker>(1, TimeUnit.HOURS).build(),
+            )
+        } else {
+            cancel()
+            work.cancelUniqueWork(WATCHDOG_NAME)
+        }
     }
 
     /** Sets the alarm for the next occurrence of [time] (today if still ahead, else tomorrow). */
@@ -41,12 +57,15 @@ class ReminderScheduler(context: Context) {
         if (!next.isAfter(now)) next = next.plusDays(1)
         val triggerAt = next.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         val pending = pendingIntent()
-        if (canScheduleExact()) {
-            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
-        } else {
-            // No exact-alarm permission: still wakes the phone, but Android may delay it a little.
-            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
-        }
+        // An alarm-clock alarm is the most dependable kind: Android never delays it for Doze or
+        // battery saving, and it needs no special permission. Tapping its icon opens the app.
+        val open = PendingIntent.getActivity(
+            appContext,
+            0,
+            Intent(appContext, MainActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        alarms.setAlarmClock(AlarmManager.AlarmClockInfo(triggerAt, open), pending)
     }
 
     private fun cancel() {
@@ -70,6 +89,7 @@ class ReminderScheduler(context: Context) {
 
     private companion object {
         const val OLD_WORK_NAME = "daily_reminder"
+        const val WATCHDOG_NAME = "reminder_watchdog"
         const val REQUEST_CODE = 4101
     }
 }

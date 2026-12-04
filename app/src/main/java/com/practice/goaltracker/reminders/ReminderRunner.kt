@@ -4,14 +4,25 @@ import android.content.Context
 import com.practice.goaltracker.GoalTrackerApp
 import com.practice.goaltracker.domain.ReminderPlanner
 import kotlinx.coroutines.flow.first
+import java.time.Duration
 import java.time.LocalDate
+import java.time.LocalDateTime
 
-/** Works out what is due today and posts it. Used by the alarm receiver. */
+/** Works out what is due today and posts it. Used by the alarm receiver and the watchdog. */
 object ReminderRunner {
 
+    /** A missed reminder is still posted if it is at most this late. */
+    private val LATE_LIMIT: Duration = Duration.ofHours(8)
+
+    /**
+     * Posts today's reminder once. Every day with reminders on gets one notification: the goals
+     * that are due, or a general "add money" when nothing is due and no money was added today.
+     */
     suspend fun postDueToday(context: Context) {
         val container = (context.applicationContext as GoalTrackerApp).container
         if (!container.settingsRepository.settings.first().remindersEnabled) return
+        if (ReminderState.postedToday(context)) return
+        ReminderState.markPostedToday(context)
 
         val today = LocalDate.now()
         val goals = container.goalRepository.observeActiveGoals().first()
@@ -20,6 +31,19 @@ object ReminderRunner {
             .toSet()
         val due = ReminderPlanner.plan(goals, deposited, today, includeToday = true)
             .filter { it.date == today }
-        ReminderNotifier.showDue(context, due)
+        when {
+            due.isNotEmpty() -> ReminderNotifier.showDue(context, due)
+            goals.isNotEmpty() && deposited.isEmpty() -> ReminderNotifier.showDaily(context)
+        }
+    }
+
+    /** If today's reminder time has passed (by up to 8 hours) and nothing was posted, post it now. */
+    suspend fun catchUp(context: Context) {
+        val container = (context.applicationContext as GoalTrackerApp).container
+        val settings = container.settingsRepository.settings.first()
+        if (!settings.remindersEnabled || ReminderState.postedToday(context)) return
+        val now = LocalDateTime.now()
+        val due = now.toLocalDate().atTime(settings.reminderTime)
+        if (!now.isBefore(due) && Duration.between(due, now) <= LATE_LIMIT) postDueToday(context)
     }
 }

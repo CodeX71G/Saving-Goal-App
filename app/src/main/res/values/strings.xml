@@ -237,9 +237,11 @@
     <string name="settings_time_cancel">Cancel</string>
     <string name="settings_send_test">Send test reminder</string>
     <string name="notif_channel_name">Reminders</string>
+    <string name="settings_background">Allow in background</string>
     <string name="notif_deadline_today">Deadline today</string>
     <string name="notif_deadline_tomorrow">Deadline tomorrow</string>
     <string name="notif_deposit_today">Deposit today</string>
+    <string name="notif_daily_text">Add today\'s savings</string>
     <string name="notif_test_title">Test reminder</string>
     <string name="notif_test_text">It works</string>
 </resources>

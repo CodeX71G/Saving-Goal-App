@@ -25,6 +25,9 @@ class ReminderReceiver : BroadcastReceiver() {
                 val settings = app.container.settingsRepository.settings.first()
                 if (intent.action == ACTION_FIRE) {
                     ReminderRunner.postDueToday(context)
+                } else {
+                    // After a reboot or an update the alarm is rebuilt; a missed one is posted late.
+                    ReminderRunner.catchUp(context)
                 }
                 // Always set the next one, so the chain never breaks.
                 app.container.reminderScheduler.sync(settings.remindersEnabled, settings.reminderTime)

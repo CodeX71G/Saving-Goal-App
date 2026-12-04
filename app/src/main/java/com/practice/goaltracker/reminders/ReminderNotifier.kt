@@ -20,6 +20,7 @@ object ReminderNotifier {
     private const val CHANNEL_ID = "reminders_high"
     private const val OLD_CHANNEL_ID = "reminders"
     private const val TEST_ID = 1
+    private const val DAILY_ID = 2
     private const val MAX_SHOWN = 5
     private val BrandColor = 0xFF1F5F4A.toInt()
 
@@ -34,6 +35,16 @@ object ReminderNotifier {
             }
             post(context, "${reminder.goal.id}-${reminder.kind}".hashCode(), reminder.goal.name, text)
         }
+    }
+
+    /** The plain daily reminder, when no goal has anything specific due. */
+    fun showDaily(context: Context) {
+        post(
+            context,
+            DAILY_ID,
+            context.getString(R.string.app_name),
+            context.getString(R.string.notif_daily_text),
+        )
     }
 
     fun showTest(context: Context) {

@@ -39,6 +39,8 @@ class GoalTrackerApp : Application() {
         container.applicationScope.launch {
             val saved = container.settingsRepository.settings.first()
             container.reminderScheduler.sync(saved.remindersEnabled, saved.reminderTime)
+            // Opening the app also posts today's reminder if the alarm did not get through.
+            com.practice.goaltracker.reminders.ReminderRunner.catchUp(this@GoalTrackerApp)
         }
     }
 
