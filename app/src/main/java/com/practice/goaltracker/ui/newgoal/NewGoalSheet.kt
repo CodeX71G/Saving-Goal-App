@@ -82,8 +82,6 @@ private enum class DateField { Start, End }
 private const val MILLIS_PER_DAY = 86_400_000L
 
 /** The form inside the New goal bottom sheet. Stateless: the ViewModel owns the values. */
-// The constraints are used (maxHeight below); the check misses it in this call shape.
-@android.annotation.SuppressLint("UnusedBoxWithConstraintsScope")
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun NewGoalSheetContent(
@@ -102,26 +100,17 @@ fun NewGoalSheetContent(
 ) {
     var pickerFor by remember { mutableStateOf<DateField?>(null) }
 
-    androidx.compose.foundation.layout.BoxWithConstraints(
+    Column(
         modifier
             .fillMaxWidth()
             .navigationBarsPadding()
             .imePadding()
             .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp),
-    ) {
-    // The form and Create need 404 dp; a slim header (40 dp and its gap) fits on top when there is
-    // room. On 360 x 800 that is true with the usual keyboard (about 300 dp).
-    val roomForSlimHeader = this.maxHeight >= 452.dp
-    Column(
-        Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        // While the keyboard is up the big header gives way to a slim one (or none on short
-        // screens), so every field and Create stay in sight above the keyboard.
-        when {
-            !WindowInsets.isImeVisible -> SheetHeader(state, onBack)
-            roomForSlimHeader -> SlimHeader(state, onBack)
-        }
+        // While the keyboard is up the header steps aside, so every field and Create stay in sight
+        // above the keyboard (measured on 360 x 800 with keyboards up to 350 dp tall).
+        if (!WindowInsets.isImeVisible) SheetHeader(state, onBack)
         val formScroll = rememberScrollState()
         // Scrolls only on phones too short for the whole form (the focused field is brought into view).
         Box(Modifier.weight(1f, fill = false)) {
@@ -297,7 +286,6 @@ fun NewGoalSheetContent(
 
         CreateButton(enabled = !state.isSaving, isEditing = state.isEditing, onClick = onCreate)
     }
-    }
 
     when (pickerFor) {
         DateField.Start -> DatePickerSheet(
@@ -331,59 +319,6 @@ fun NewGoalSheetHandle() {
                 .clip(RoundedCornerShape(2.dp))
                 .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)),
         )
-    }
-}
-
-/** The header while typing: the same back button, jar and title, in one 40 dp line. */
-@Composable
-private fun SlimHeader(state: NewGoalUiState, onBack: () -> Unit) {
-    val tint = GoalTheme.colors.tint(state.tint)
-    Row(
-        Modifier.fillMaxWidth().height(40.dp).padding(horizontal = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(
-            Modifier
-                .size(36.dp)
-                .clip(CircleShape)
-                .background(GoalTheme.colors.card)
-                .clickable(role = Role.Button, onClick = onBack),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_arrow_back),
-                contentDescription = stringResource(R.string.detail_back),
-                tint = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-        Box(
-            Modifier
-                .size(width = 34.dp, height = 40.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(tint.background),
-            contentAlignment = Alignment.Center,
-        ) {
-            Jar(fill = 0f, tint = state.tint, width = 20.dp, bodyHeight = 22.dp)
-        }
-        Text(
-            text = stringResource(if (state.isEditing) R.string.newgoal_edit_title else R.string.new_goal),
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        val perDay = state.perDay
-        if (perDay != null) {
-            Text(
-                text = stringResource(R.string.newgoal_per_day, perDay),
-                style = MaterialTheme.typography.bodyMedium,
-                color = GoalTheme.colors.mute,
-                maxLines = 1,
-            )
-        }
     }
 }
 
