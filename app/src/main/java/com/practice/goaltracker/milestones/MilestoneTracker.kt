@@ -110,6 +110,8 @@ class MilestoneTracker(
         val result = mutableListOf<Celebration>()
         Milestones.depositSteps(deposits).forEach { result += depositCelebration(it) }
         Milestones.GOAL_STEPS.filter { it <= goalsMade }.forEach { result += goalsCelebration(it, newest) }
+        // Every new goal gets its own small "added" popup (the goal-count steps rank above it).
+        all.forEach { result += newGoalCelebration(it) }
         all.forEach { goal ->
             val percent = if (goal.targetMinor > 0L) (goal.savedMinor * 100 / goal.targetMinor).toInt() else 0
             Milestones.PROGRESS_STEPS.filter { it <= percent }.forEach { result += progressCelebration(goal, it, currency) }
@@ -155,6 +157,19 @@ class MilestoneTracker(
             tint = newest?.jarTint ?: "Sage",
         )
     }
+
+    private fun newGoalCelebration(goal: Goal) = Celebration(
+        key = "new:${goal.id}",
+        effect = CelebrationEffect.Sparkles,
+        badge = CelebrationBadge.Jar,
+        sound = CelebrationSound.Small,
+        title = s(R.string.ms_new_goal_title),
+        message = s(R.string.ms_new_goal_text, goal.name),
+        button = s(R.string.ms_keep_going),
+        rank = 150,
+        ring = 0.1f,
+        tint = goal.jarTint,
+    )
 
     private fun progressCelebration(goal: Goal, step: Int, currency: String): Celebration {
         val left = money((goal.targetMinor - goal.savedMinor).coerceAtLeast(0L), currency)

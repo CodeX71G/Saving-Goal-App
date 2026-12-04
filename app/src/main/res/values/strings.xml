@@ -260,6 +260,8 @@
     <string name="ms_deposits_text_big">You keep showing up.</string>
     <string name="ms_first_goal_title">Your first goal</string>
     <string name="ms_first_goal_text">%1$s is set. Add the first coins when you are ready.</string>
+    <string name="ms_new_goal_title">New goal added</string>
+    <string name="ms_new_goal_text">%1$s is ready. Add the first coins when you can.</string>
     <string name="ms_goals_title">%1$d goals</string>
     <string name="ms_goals_text">Big plans. One jar at a time.</string>
     <string name="ms_p25_title">A quarter saved</string>

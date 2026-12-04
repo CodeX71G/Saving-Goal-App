@@ -277,7 +277,7 @@ private fun SheetHeader(state: NewGoalUiState, onBack: () -> Unit, onCreate: () 
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Box(
             Modifier
@@ -308,6 +308,8 @@ private fun SheetHeader(state: NewGoalUiState, onBack: () -> Unit, onCreate: () 
                 text = stringResource(if (state.isEditing) R.string.newgoal_edit_title else R.string.new_goal),
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
             val perDay = state.perDay
             if (perDay != null) {
@@ -315,6 +317,8 @@ private fun SheetHeader(state: NewGoalUiState, onBack: () -> Unit, onCreate: () 
                     text = stringResource(R.string.newgoal_per_day, perDay),
                     style = MaterialTheme.typography.bodyMedium,
                     color = GoalTheme.colors.mute,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 )
             }
         }
