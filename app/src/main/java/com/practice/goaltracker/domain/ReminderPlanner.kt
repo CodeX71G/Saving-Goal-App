@@ -37,13 +37,16 @@ object ReminderPlanner {
             val progress = GoalProgress.of(goal, today)
             if (progress.isReached) continue
 
-            for (date in listOf(goal.endDate.minusDays(1), goal.endDate)) {
+            // A goal with no deadline has nothing to remind about.
+            val end = goal.endDate ?: continue
+
+            for (date in listOf(end.minusDays(1), end)) {
                 if (!date.isBefore(first) && !date.isAfter(last)) {
                     result.add(Reminder(goal, ReminderKind.Deadline, date))
                 }
             }
 
-            val running = !goal.startDate.isAfter(today) && !goal.endDate.isBefore(today)
+            val running = !goal.startDate.isAfter(today) && !end.isBefore(today)
             if (includeToday && running && progress.status == GoalStatus.Behind && goal.id !in depositedToday) {
                 result.add(Reminder(goal, ReminderKind.Deposit, today))
             }

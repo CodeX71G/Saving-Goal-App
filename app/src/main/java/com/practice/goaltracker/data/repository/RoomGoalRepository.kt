@@ -65,7 +65,8 @@ class RoomGoalRepository(
                 name = draft.name.trim(),
                 targetMinor = draft.targetMinor,
                 startDate = draft.startDate,
-                endDate = draft.endDate,
+                endDate = draft.endDate ?: draft.startDate,
+                noDeadline = draft.endDate == null,
                 jarTint = draft.jarTint,
                 createdAt = time,
                 updatedAt = time,
@@ -87,7 +88,8 @@ class RoomGoalRepository(
                     name = draft.name.trim(),
                     targetMinor = draft.targetMinor,
                     startDate = draft.startDate,
-                    endDate = draft.endDate,
+                    endDate = draft.endDate ?: draft.startDate,
+                    noDeadline = draft.endDate == null,
                     jarTint = draft.jarTint,
                     note = draft.note?.trim()?.takeIf { it.isNotEmpty() },
                     updatedAt = time,
@@ -192,7 +194,7 @@ class RoomGoalRepository(
 private fun GoalDraft.check() {
     require(name.isNotBlank()) { "Name must not be blank" }
     require(targetMinor > 0) { "Target must be above zero" }
-    require(!endDate.isBefore(startDate)) { "End date must not be before start date" }
+    require(endDate == null || !endDate.isBefore(startDate)) { "End date must not be before start date" }
 }
 
 private fun GoalSaved.toPair(): Pair<String, Long> = goalId to savedMinor
@@ -203,7 +205,7 @@ private fun GoalEntity.toGoal(savedMinor: Long) = Goal(
     targetMinor = targetMinor,
     savedMinor = savedMinor,
     startDate = startDate,
-    endDate = endDate,
+    endDate = if (noDeadline) null else endDate,
     jarTint = jarTint,
     completedAt = completedAt,
     createdAt = createdAt,

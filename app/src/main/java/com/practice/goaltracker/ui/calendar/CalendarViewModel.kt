@@ -137,8 +137,8 @@ private fun buildState(
         .groupingBy { it.date }
         .eachCount()
     val deadlinesByDay = goals
-        .filter { YearMonth.from(it.endDate) == month }
-        .groupBy { it.endDate }
+        .filter { it.endDate != null && YearMonth.from(it.endDate) == month }
+        .groupBy { it.endDate!! }
 
     val cells = buildList<DayCell?> {
         repeat(month.atDay(1).dayOfWeek.value - 1) { add(null) }

@@ -357,7 +357,7 @@ private fun Hero(state: DetailUiState, animationsPaused: Boolean) {
             tint = state.tint,
             width = JarDefaults.LargeWidth,
             bodyHeight = JarDefaults.LargeBodyHeight,
-            expected = if (state.isCompleted) null else state.todayFraction,
+            expected = if (state.isCompleted || !state.hasDeadline) null else state.todayFraction,
             savedMinor = state.goal?.savedMinor ?: 0L,
             coinDrop = true,
             ready = !state.isLoading,
@@ -406,15 +406,17 @@ private fun Hero(state: DetailUiState, animationsPaused: Boolean) {
                     LedgerRow(stringResource(R.string.detail_reached), state.reachedLabel)
                 } else {
                     LedgerRow(stringResource(R.string.detail_left), state.leftText)
-                    LedgerRow(
-                        stringResource(R.string.detail_time),
-                        when {
-                            state.isOverdue -> stringResource(R.string.home_overdue)
-                            state.daysLeft == 0 -> stringResource(R.string.home_due_today)
-                            else -> LocalContext.current.resources
-                                .getQuantityString(R.plurals.detail_days, state.daysLeft, state.daysLeft)
-                        },
-                    )
+                    if (state.hasDeadline) {
+                        LedgerRow(
+                            stringResource(R.string.detail_time),
+                            when {
+                                state.isOverdue -> stringResource(R.string.home_overdue)
+                                state.daysLeft == 0 -> stringResource(R.string.home_due_today)
+                                else -> LocalContext.current.resources
+                                    .getQuantityString(R.plurals.detail_days, state.daysLeft, state.daysLeft)
+                            },
+                        )
+                    }
                 }
             }
         }

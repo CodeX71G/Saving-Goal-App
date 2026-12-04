@@ -48,6 +48,8 @@ data class GoalRowUi(
     val targetText: String,
     /** "$1,200 ahead", "$800 behind" or "On track". Empty means use the plain status word. */
     val statusText: String = "",
+    /** False for a goal with no end date: no days-left caption and no today marker. */
+    val hasDeadline: Boolean = true,
 )
 
 /** One row of the Home list: jar, name and amount, days left and target, thin line, status. */
@@ -74,7 +76,7 @@ fun GoalRow(
                 tint = row.tint,
                 width = JarDefaults.SmallWidth,
                 bodyHeight = 46.dp,
-                expected = if (row.isCompleted) null else row.todayFraction,
+                expected = if (row.isCompleted || !row.hasDeadline) null else row.todayFraction,
             )
         }
         Column(Modifier.weight(1f)) {
@@ -128,7 +130,7 @@ fun GoalRow(
                 Spacer(Modifier.height(7.dp))
                 ProgressLine(
                     fraction = row.fill,
-                    todayFraction = row.todayFraction,
+                    todayFraction = if (row.hasDeadline) row.todayFraction else null,
                     fillColor = tint.ink,
                 )
                 Spacer(Modifier.height(3.dp))
@@ -152,6 +154,7 @@ fun GoalRow(
 
 @Composable
 private fun daysLeftText(row: GoalRowUi): String = when {
+    !row.hasDeadline -> stringResource(R.string.newgoal_no_deadline)
     row.isOverdue -> stringResource(R.string.home_overdue)
     row.daysLeft == 0 -> stringResource(R.string.home_due_today)
     else -> LocalContext.current.resources

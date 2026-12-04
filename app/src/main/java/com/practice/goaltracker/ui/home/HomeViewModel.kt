@@ -118,6 +118,7 @@ internal fun Goal.toRow(currencyCode: String, today: LocalDate): GoalRowUi {
         status = progress.status,
         daysLeft = progress.daysLeft,
         isOverdue = progress.isOverdue,
+        hasDeadline = progress.hasDeadline,
         isCompleted = isCompleted,
         reachedLabel = completedAt?.let(::shortDate).orEmpty(),
         savedText = money(savedMinor, currencyCode),

@@ -160,8 +160,10 @@ fun NewGoalSheetContent(
             ) { ValueText(shortDate(state.startDate)) }
             GroupDivider()
             Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) { ModeSwitch(state.mode, onModeChange) }
-            GroupDivider()
+            if (state.mode != EndMode.NoDeadline) GroupDivider()
             when (state.mode) {
+                EndMode.NoDeadline -> Unit
+
                 EndMode.ByDate -> LineRow(
                     label = if (state.endError) stringResource(R.string.newgoal_error_end) else stringResource(R.string.newgoal_ends),
                     isError = state.endError,
@@ -507,6 +509,12 @@ private fun ModeSwitch(mode: EndMode, onModeChange: (EndMode) -> Unit) {
             .background(GoalTheme.colors.key)
             .padding(4.dp),
     ) {
+        ModeItem(
+            text = stringResource(R.string.newgoal_no_deadline),
+            selected = mode == EndMode.NoDeadline,
+            onClick = { onModeChange(EndMode.NoDeadline) },
+            modifier = Modifier.weight(1f),
+        )
         ModeItem(
             text = stringResource(R.string.newgoal_by_date),
             selected = mode == EndMode.ByDate,

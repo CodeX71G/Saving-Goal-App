@@ -64,7 +64,11 @@ class GoalWidgetProvider : AppWidgetProvider() {
                 views.setProgressBar(R.id.widget_progress, 100, (progress.fraction * 100).toInt().coerceIn(0, 100), false)
                 views.setTextViewText(
                     R.id.widget_hint,
-                    context.resources.getQuantityString(R.plurals.home_days_left, progress.daysLeft.coerceAtLeast(0), progress.daysLeft.coerceAtLeast(0)),
+                    if (progress.hasDeadline) {
+                        context.resources.getQuantityString(R.plurals.home_days_left, progress.daysLeft.coerceAtLeast(0), progress.daysLeft.coerceAtLeast(0))
+                    } else {
+                        ""
+                    },
                 )
             }
             val open = PendingIntent.getActivity(

@@ -40,4 +40,9 @@ data class GoalEntity(
     @ColumnInfo(defaultValue = "0") val pinned: Boolean = false,
     /** Archived goals leave the main list and show under the Archived tab. */
     @ColumnInfo(defaultValue = "0") val archived: Boolean = false,
+    /**
+     * True when the goal has no deadline. [endDate] stays non-null in the table (it holds the start
+     * date then), so no table rebuild is needed.
+     */
+    @ColumnInfo(defaultValue = "0") val noDeadline: Boolean = false,
 )

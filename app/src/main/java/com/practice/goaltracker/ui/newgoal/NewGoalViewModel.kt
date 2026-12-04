@@ -27,8 +27,8 @@ import java.time.temporal.ChronoUnit
 import java.util.Currency
 import java.util.Locale
 
-/** How the end of the goal is entered. "In days" is only an input: the goal stores an end date. */
-enum class EndMode { ByDate, InDays }
+/** How the end of the goal is entered. "In days" is only an input: the goal stores an end date. "No deadline" stores none. */
+enum class EndMode { NoDeadline, ByDate, InDays }
 
 /** What the New goal sheet draws. Error flags turn on only after the first Create press. */
 data class NewGoalUiState(
@@ -66,7 +66,7 @@ private data class Form(
     val name: String = "",
     val target: String = "",
     val start: LocalDate = LocalDate.now(),
-    val mode: EndMode = EndMode.ByDate,
+    val mode: EndMode = EndMode.NoDeadline,
     val byDateEnd: LocalDate = LocalDate.now().plusDays(DEFAULT_SPAN_DAYS),
     val days: String = "",
     val tint: JarTintKey = JarTintKey.Sage,
@@ -78,6 +78,7 @@ private data class Form(
 )
 
 private fun Form.endDate(): LocalDate? = when (mode) {
+    EndMode.NoDeadline -> null
     EndMode.ByDate -> byDateEnd
     EndMode.InDays -> days.toIntOrNull()
         ?.takeIf { it in 1..MAX_DAYS }
@@ -94,7 +95,8 @@ private fun Form.toDraft(currencyCode: String): GoalDraft? {
     val trimmed = name.trim()
     val minor = targetMinor(currencyCode)
     val end = validEnd()
-    if (trimmed.isEmpty() || minor == null || end == null) return null
+    if (trimmed.isEmpty() || minor == null) return null
+    if (mode != EndMode.NoDeadline && end == null) return null
     return GoalDraft(
         name = trimmed,
         targetMinor = minor,
@@ -127,7 +129,7 @@ private fun Form.toUiState(currencyCode: String): NewGoalUiState {
         perDay = perDay,
         nameError = showErrors && name.isBlank(),
         targetError = showErrors && minor == null,
-        endError = showErrors && end == null,
+        endError = showErrors && mode != EndMode.NoDeadline && end == null,
         isSaving = saving,
         isEditing = editingId != null,
     )
@@ -175,8 +177,8 @@ class NewGoalViewModel(
                 name = goal.name,
                 target = BigDecimal.valueOf(goal.targetMinor, digits).stripTrailingZeros().toPlainString(),
                 start = goal.startDate,
-                mode = EndMode.ByDate,
-                byDateEnd = goal.endDate,
+                mode = if (goal.endDate == null) EndMode.NoDeadline else EndMode.ByDate,
+                byDateEnd = goal.endDate ?: goal.startDate.plusDays(DEFAULT_SPAN_DAYS),
                 tint = runCatching { JarTintKey.valueOf(goal.jarTint) }.getOrDefault(JarTintKey.Sage),
                 note = goal.note.orEmpty(),
                 editingId = goal.id,
@@ -189,13 +191,15 @@ class NewGoalViewModel(
         viewModelScope.launch {
             val currencyCode = settings.settings.first().currencyCode
             val digits = MoneyFormat.fractionDigits(currencyCode)
-            val span = ChronoUnit.DAYS.between(goal.startDate, goal.endDate).coerceAtLeast(1L)
+            val span = goal.endDate
+                ?.let { ChronoUnit.DAYS.between(goal.startDate, it).coerceAtLeast(1L) }
+                ?: DEFAULT_SPAN_DAYS
             val today = LocalDate.now()
             form.value = Form(
                 name = goal.name,
                 target = BigDecimal.valueOf(goal.targetMinor, digits).stripTrailingZeros().toPlainString(),
                 start = today,
-                mode = EndMode.ByDate,
+                mode = if (goal.endDate == null) EndMode.NoDeadline else EndMode.ByDate,
                 byDateEnd = today.plusDays(span),
                 tint = runCatching { JarTintKey.valueOf(goal.jarTint) }.getOrDefault(JarTintKey.Sage),
             )

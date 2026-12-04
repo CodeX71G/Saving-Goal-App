@@ -45,7 +45,8 @@ class BackupManager(
                     .put("note", g.note ?: JSONObject.NULL)
                     .put("sortOrder", g.sortOrder)
                     .put("pinned", g.pinned)
-                    .put("archived", g.archived),
+                    .put("archived", g.archived)
+                    .put("noDeadline", g.noDeadline),
             )
         }
         val entries = JSONArray()
@@ -98,6 +99,7 @@ class BackupManager(
                 sortOrder = o.optLong("sortOrder", 0L),
                 pinned = o.optBoolean("pinned", false),
                 archived = o.optBoolean("archived", false),
+                noDeadline = o.optBoolean("noDeadline", false),
             )
         }
         val entries = (0 until entriesJson.length()).map { i ->

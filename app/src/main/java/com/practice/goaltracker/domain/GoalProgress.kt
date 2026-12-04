@@ -27,6 +27,8 @@ data class GoalProgress(
     /** True once the end date is behind us and the target is not reached. */
     val isOverdue: Boolean,
     val isReached: Boolean,
+    /** False for a goal with no end date: no days left, no today line, no Ahead or Behind. */
+    val hasDeadline: Boolean = true,
 ) {
     companion object {
         /** Saved within this share of the target from the expected line counts as On track. */
@@ -36,13 +38,31 @@ data class GoalProgress(
             savedMinor: Long,
             targetMinor: Long,
             startDate: LocalDate,
-            endDate: LocalDate,
+            endDate: LocalDate?,
             today: LocalDate,
         ): GoalProgress {
             val target = targetMinor.coerceAtLeast(0L)
             val saved = savedMinor.coerceAtLeast(0L)
 
             val fraction = if (target == 0L) 0.0 else (saved.toDouble() / target).coerceIn(0.0, 1.0)
+
+            val reached = target > 0L && saved >= target
+
+            if (endDate == null) {
+                return GoalProgress(
+                    savedMinor = saved,
+                    targetMinor = target,
+                    fraction = fraction.toFloat(),
+                    percent = Math.floor(fraction * 100).toInt(),
+                    expectedMinor = 0L,
+                    todayFraction = 0f,
+                    status = GoalStatus.OnTrack,
+                    daysLeft = 0,
+                    isOverdue = false,
+                    isReached = reached,
+                    hasDeadline = false,
+                )
+            }
 
             val totalDays = ChronoUnit.DAYS.between(startDate, endDate).coerceAtLeast(1L)
             val daysPassed = ChronoUnit.DAYS.between(startDate, today).coerceIn(0L, totalDays)
@@ -56,7 +76,6 @@ data class GoalProgress(
                 else -> GoalStatus.OnTrack
             }
 
-            val reached = target > 0L && saved >= target
             val daysLeft = ChronoUnit.DAYS.between(today, endDate).coerceAtLeast(0L)
 
             return GoalProgress(

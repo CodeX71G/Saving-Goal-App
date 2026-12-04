@@ -59,6 +59,8 @@ data class DetailUiState(
     val status: GoalStatus = GoalStatus.OnTrack,
     val daysLeft: Int = 0,
     val isOverdue: Boolean = false,
+    /** False for a goal with no end date: no Time row, no status pill, no today marker. */
+    val hasDeadline: Boolean = true,
     val isCompleted: Boolean = false,
     val reachedLabel: String = "",
     val savedText: String = "",
@@ -160,6 +162,7 @@ private fun buildState(
         status = progress.status,
         daysLeft = progress.daysLeft,
         isOverdue = progress.isOverdue,
+        hasDeadline = progress.hasDeadline,
         isCompleted = goal.isCompleted,
         reachedLabel = goal.completedAt?.let(::reachedDate).orEmpty(),
         savedText = money(goal.savedMinor, currencyCode),
@@ -170,7 +173,7 @@ private fun buildState(
         daysTaken = completedOn?.let { ChronoUnit.DAYS.between(goal.startDate, it).toInt().coerceAtLeast(0) } ?: 0,
         depositCount = entries.count { it.amountMinor > 0L },
         startedLabel = goal.startDate.format(DateTimeFormatter.ofPattern(shortPattern(goal.startDate, today), Locale.getDefault())),
-        daysEarly = completedOn?.let { ChronoUnit.DAYS.between(it, goal.endDate).toInt() } ?: 0,
+        daysEarly = goal.endDate?.let { end -> completedOn?.let { ChronoUnit.DAYS.between(it, end).toInt() } } ?: 0,
         entries = entries.map { it.toUi(currencyCode, today) },
     )
 }

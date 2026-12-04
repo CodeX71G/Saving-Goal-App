@@ -57,6 +57,7 @@
     <string name="newgoal_ends">End date</string>
     <string name="newgoal_days">Duration</string>
     <string name="newgoal_days_unit">days</string>
+    <string name="newgoal_no_deadline">No deadline</string>
     <string name="newgoal_by_date">By date</string>
     <string name="newgoal_in_days">In days</string>
     <string name="newgoal_ends_on">Ends %1$s</string>

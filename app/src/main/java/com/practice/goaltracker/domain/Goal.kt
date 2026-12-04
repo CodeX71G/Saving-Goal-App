@@ -14,7 +14,8 @@ data class Goal(
     val targetMinor: Long,
     val savedMinor: Long,
     val startDate: LocalDate,
-    val endDate: LocalDate,
+    /** Null means no deadline: the goal is only an amount, saved at the user's own pace. */
+    val endDate: LocalDate?,
     val jarTint: String,
     val completedAt: Long?,
     val createdAt: Long,
@@ -41,7 +42,7 @@ data class GoalDraft(
     val name: String,
     val targetMinor: Long,
     val startDate: LocalDate,
-    val endDate: LocalDate,
+    val endDate: LocalDate?,
     val jarTint: String,
     val note: String? = null,
 )
