@@ -44,10 +44,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,13 +57,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.practice.goaltracker.R
 import com.practice.goaltracker.ui.components.Jar
 import com.practice.goaltracker.ui.theme.GoalTheme
@@ -98,7 +94,7 @@ fun NewGoalSheetContent(
     modifier: Modifier = Modifier,
     onBack: () -> Unit = {},
 ) {
-    var pickerFor by remember { mutableStateOf<DateField?>(null) }
+    val pickerFor = remember { mutableStateOf<DateField?>(null) }
 
     Column(
         modifier
@@ -170,7 +166,7 @@ fun NewGoalSheetContent(
             LineRow(
                 label = stringResource(R.string.newgoal_starts),
                 isError = false,
-                onClick = { pickerFor = DateField.Start },
+                onClick = { pickerFor.value = DateField.Start },
             ) { ValueText(shortDate(state.startDate)) }
             GroupDivider()
             Box(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) { ModeSwitch(state.mode, onModeChange) }
@@ -181,7 +177,7 @@ fun NewGoalSheetContent(
                 EndMode.ByDate -> LineRow(
                     label = if (state.endError) stringResource(R.string.newgoal_error_end) else stringResource(R.string.newgoal_ends),
                     isError = state.endError,
-                    onClick = { pickerFor = DateField.End },
+                    onClick = { pickerFor.value = DateField.End },
                 ) { ValueText(shortDate(state.byDateEnd)) }
 
                 EndMode.InDays -> Row(
@@ -262,7 +258,7 @@ fun NewGoalSheetContent(
                     softWrap = false,
                     modifier = Modifier.width(104.dp),
                 )
-                val dots = androidx.compose.foundation.rememberScrollState()
+                val dots = rememberScrollState()
                 val stepPx = with(androidx.compose.ui.platform.LocalDensity.current) { 42.dp.roundToPx() }
                 androidx.compose.runtime.LaunchedEffect(Unit) {
                     // Start with the chosen colour in sight (it can be far right when editing).
@@ -287,17 +283,17 @@ fun NewGoalSheetContent(
         CreateButton(enabled = !state.isSaving, isEditing = state.isEditing, onClick = onCreate)
     }
 
-    when (pickerFor) {
+    when (pickerFor.value) {
         DateField.Start -> DatePickerSheet(
             initial = state.startDate,
             onPick = onStartChange,
-            onDismiss = { pickerFor = null },
+            onDismiss = { pickerFor.value = null },
         )
 
         DateField.End -> DatePickerSheet(
             initial = state.byDateEnd,
             onPick = onEndDateChange,
-            onDismiss = { pickerFor = null },
+            onDismiss = { pickerFor.value = null },
         )
 
         null -> Unit
@@ -376,29 +372,6 @@ private fun SheetHeader(state: NewGoalUiState, onBack: () -> Unit) {
     }
 }
 
-/** White rounded card with a small label on top and the value below, like the canvas fields. */
-@Composable
-private fun FieldCard(
-    label: String,
-    isError: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null,
-    content: @Composable () -> Unit,
-) {
-    val base = modifier
-        .clip(MaterialTheme.shapes.medium)
-        .background(GoalTheme.colors.card)
-    val card = if (onClick != null) base.clickable(onClick = onClick) else base
-    Column(card.padding(horizontal = 14.dp, vertical = 10.dp)) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = if (isError) MaterialTheme.colorScheme.error else GoalTheme.colors.mute,
-        )
-        content()
-    }
-}
-
 /** One white card holding several rows, the same look as the card on the Add money sheet. */
 @Composable
 private fun Group(content: @Composable ColumnScope.() -> Unit) {
@@ -416,28 +389,13 @@ private fun GroupDivider() {
     Box(Modifier.padding(start = 16.dp).fillMaxWidth().height(1.dp).background(GoalTheme.colors.line))
 }
 
-/** Label above, value below: for text the user types. */
-@Composable
-private fun StackedRow(label: String, isError: Boolean, onClick: (() -> Unit)?, content: @Composable ColumnScope.() -> Unit) {
-    val click = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
-    Column(Modifier.fillMaxWidth().then(click).padding(horizontal = 16.dp, vertical = 10.dp)) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (isError) MaterialTheme.colorScheme.error else GoalTheme.colors.mute,
-            modifier = Modifier.padding(bottom = 2.dp),
-        )
-        content()
-    }
-}
-
 /** Shows "৳ 50,000": the symbol first, thousands separated. The stored text stays plain digits. */
 private class AmountTransformation(private val symbol: String) : androidx.compose.ui.text.input.VisualTransformation {
     override fun filter(text: androidx.compose.ui.text.AnnotatedString): androidx.compose.ui.text.input.TransformedText {
         val raw = text.text
         if (raw.isEmpty()) return androidx.compose.ui.text.input.TransformedText(text, androidx.compose.ui.text.input.OffsetMapping.Identity)
         val sep = raw.indexOfFirst { !it.isDigit() }
-        val whole = if (sep < 0) raw else raw.substring(0, sep)
+        val whole = if (sep < 0) raw else raw.take(sep)
         val rest = if (sep < 0) "" else raw.substring(sep)
         val out = StringBuilder("$symbol ")
         val map = IntArray(raw.length + 1)
@@ -525,7 +483,6 @@ private fun TextValue(
     placeholder: String = "",
     endAligned: Boolean = false,
     centered: Boolean = false,
-    large: Boolean = false,
     textColor: Color = Color.Unspecified,
     visualTransformation: androidx.compose.ui.text.input.VisualTransformation = androidx.compose.ui.text.input.VisualTransformation.None,
 ) {
