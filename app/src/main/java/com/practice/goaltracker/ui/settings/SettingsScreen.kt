@@ -129,14 +129,6 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                         DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(state.reminderTime),
                     ),
                 )
-                // Android 12+: exact alarms need the user's OK in a system page, or reminders can be late.
-                if (!app.container.reminderScheduler.canScheduleExact()) {
-                    runCatching {
-                        context.startActivity(
-                            Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}")),
-                        )
-                    }
-                }
             }
             PendingAction.SendTest -> viewModel.sendTestReminder()
         }
@@ -232,10 +224,6 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             }
         },
         onSendTest = { withPermission(PendingAction.SendTest) },
-        onBatterySettings = {
-            // The phone's own page where the app can be allowed to run in the background.
-            runCatching { context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
-        },
         onReminderTimeChange = viewModel::setReminderTime,
         onBackup = { backupLauncher.launch("goal-tracker-backup.json") },
         onRestore = { restoreLauncher.launch(arrayOf("application/json", "application/octet-stream", "text/plain", "*/*")) },
@@ -268,7 +256,6 @@ fun SettingsContent(
     onCurrencyChange: (String) -> Unit,
     onRemindersChange: (Boolean) -> Unit = {},
     onSendTest: () -> Unit = {},
-    onBatterySettings: () -> Unit = {},
     onReminderTimeChange: (Int, Int) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
     onBackup: () -> Unit = {},
@@ -342,14 +329,6 @@ fun SettingsContent(
                     title = stringResource(R.string.settings_send_test),
                     showChevron = true,
                     onClick = onSendTest,
-                )
-                RowDivider()
-                SettingsRow(
-                    icon = R.drawable.ic_info,
-                    tint = colors.sand,
-                    title = stringResource(R.string.settings_background),
-                    showChevron = true,
-                    onClick = onBatterySettings,
                 )
             }
 

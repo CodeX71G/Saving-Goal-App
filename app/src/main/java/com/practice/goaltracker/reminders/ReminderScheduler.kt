@@ -27,10 +27,6 @@ class ReminderScheduler(context: Context) {
     private val appContext = context.applicationContext
     private val alarms = appContext.getSystemService(AlarmManager::class.java)
 
-    /** True when the phone lets this app set exact alarms (always before Android 12). */
-    fun canScheduleExact(): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
-
     /** Turns the daily alarm on or off to match the saved setting. Safe to call any time. */
     fun sync(enabled: Boolean, time: LocalTime = ReminderPlanner.REMINDER_TIME, reschedule: Boolean = false) {
         // The old WorkManager job (earlier versions) is gone for good.
