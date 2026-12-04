@@ -62,6 +62,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -420,9 +421,12 @@ private fun Hero(state: DetailUiState, animationsPaused: Boolean) {
 }
 
 /**
- * A big amount that always fits on one line: it starts at [maxSize] and shrinks one step at a
- * time until the measured text is as wide as, or narrower than, the space it has. The old rule
- * only looked at the number of characters, so "৳71,787" (wide taka sign, bold) lost its last digit.
+ * A big amount that always fits on one line: it starts at [maxSize] and, when the text is wider
+ * than the space it has, shrinks in proportion (one or two passes) down to [minSize]. The old rule
+ * only counted characters, so "৳71,787" (wide taka sign, bold) lost its last digit.
+ *
+ * Built on plain Text, not BoxWithConstraints: the Hero row asks for intrinsic height, and a
+ * layout that composes its content later (BoxWithConstraints) throws on that, which crashed the screen.
  */
 @Composable
 private fun FitAmount(
@@ -433,31 +437,26 @@ private fun FitAmount(
     maxSize: androidx.compose.ui.unit.TextUnit = 44.sp,
     minSize: androidx.compose.ui.unit.TextUnit = 18.sp,
 ) {
-    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth()) {
-        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
-        val maxWidthPx = constraints.maxWidth
-        val size = remember(text, maxWidthPx, style) {
-            var current = maxSize.value
-            while (current > minSize.value) {
-                val width = measurer.measure(
-                    text = text,
-                    style = style.copy(fontSize = current.sp, lineHeight = (current * 1.1f).sp),
-                    maxLines = 1,
-                    softWrap = false,
-                ).size.width
-                if (width <= maxWidthPx) break
-                current -= 1f
+    var size by remember(text) { mutableStateOf(maxSize) }
+    // Hidden until the right size is found, so the user never sees it jump.
+    var fitted by remember(text) { mutableStateOf(false) }
+    Text(
+        text = text,
+        style = style.copy(fontSize = size, lineHeight = size * 1.1f),
+        color = color,
+        maxLines = 1,
+        softWrap = false,
+        onTextLayout = { result ->
+            val room = result.layoutInput.constraints.maxWidth.toFloat()
+            val natural = result.multiParagraph.maxIntrinsicWidth
+            if (natural > room && size.value > minSize.value) {
+                size = maxOf(minSize.value, size.value * room / natural * 0.98f - 0.5f).sp
+            } else {
+                fitted = true
             }
-            current.sp
-        }
-        Text(
-            text = text,
-            style = style.copy(fontSize = size, lineHeight = size * 1.1f),
-            color = color,
-            maxLines = 1,
-            softWrap = false,
-        )
-    }
+        },
+        modifier = modifier.drawWithContent { if (fitted) drawContent() },
+    )
 }
 
 /** One line of the ledger: a hairline, then the name on the left and its value on the right. */
