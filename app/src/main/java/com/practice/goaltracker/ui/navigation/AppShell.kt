@@ -301,6 +301,7 @@ fun AppShell() {
             sheetState = sheetState,
             shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
             containerColor = MaterialTheme.colorScheme.background,
+            dragHandle = { com.practice.goaltracker.ui.newgoal.NewGoalSheetHandle() },
         ) {
             NewGoalSheetContent(
                 state = newGoalState,

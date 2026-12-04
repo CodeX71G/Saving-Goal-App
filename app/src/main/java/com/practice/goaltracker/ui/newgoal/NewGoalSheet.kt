@@ -105,15 +105,18 @@ fun NewGoalSheetContent(
             .fillMaxWidth()
             .navigationBarsPadding()
             .imePadding()
-            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        SheetHeader(state, onBack)
+        // While the keyboard is up the header steps aside, so every field and Create stay in sight
+        // above the keyboard (measured on 360 x 800 with keyboards up to 350 dp tall).
+        if (!WindowInsets.isImeVisible) SheetHeader(state, onBack)
         val formScroll = rememberScrollState()
+        // Scrolls only on phones too short for the whole form (the focused field is brought into view).
         Box(Modifier.weight(1f, fill = false)) {
         Column(
             Modifier.verticalScroll(formScroll),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
 
         val nameFocus = remember { FocusRequester() }
@@ -170,7 +173,7 @@ fun NewGoalSheetContent(
                 onClick = { pickerFor = DateField.Start },
             ) { ValueText(shortDate(state.startDate)) }
             GroupDivider()
-            Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) { ModeSwitch(state.mode, onModeChange) }
+            Box(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) { ModeSwitch(state.mode, onModeChange) }
             if (state.mode != EndMode.NoDeadline) GroupDivider()
             when (state.mode) {
                 EndMode.NoDeadline -> Unit
@@ -181,43 +184,53 @@ fun NewGoalSheetContent(
                     onClick = { pickerFor = DateField.End },
                 ) { ValueText(shortDate(state.byDateEnd)) }
 
-                EndMode.InDays -> Column {
-                    FieldLine(
-                        label = if (state.endError) stringResource(R.string.newgoal_error_days) else stringResource(R.string.newgoal_days),
-                        isError = state.endError,
-                        onClick = { daysFocus.requestFocus() },
-                    ) {
-                        TextValue(
-                            value = state.days,
-                            onValueChange = onDaysChange,
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.Number,
-                                imeAction = ImeAction.Done,
-                            ),
-                            placeholder = "30",
-                            modifier = Modifier.weight(1f).focusRequester(daysFocus),
-                        )
+                EndMode.InDays -> Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .clickable { daysFocus.requestFocus() }
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
                         Text(
-                            text = stringResource(R.string.newgoal_days_unit),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = GoalTheme.colors.mute,
-                            modifier = Modifier.padding(start = 10.dp),
+                            text = if (state.endError) stringResource(R.string.newgoal_error_days) else stringResource(R.string.newgoal_days),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = if (state.endError) MaterialTheme.colorScheme.error else GoalTheme.colors.mute,
+                            maxLines = 1,
                         )
+                        val end = state.endDate
+                        if (end != null) {
+                            Text(
+                                text = stringResource(R.string.newgoal_ends_on, shortDate(end)),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = GoalTheme.colors.mute,
+                                maxLines = 1,
+                            )
+                        }
                     }
-                    val end = state.endDate
-                    if (end != null) {
-                        Text(
-                            text = stringResource(R.string.newgoal_ends_on, shortDate(end)),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = GoalTheme.colors.mute,
-                            modifier = Modifier.padding(start = 120.dp, bottom = 12.dp),
-                        )
-                    }
+                    TextValue(
+                        value = state.days,
+                        onValueChange = onDaysChange,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Number,
+                            imeAction = ImeAction.Done,
+                        ),
+                        placeholder = "30",
+                        centered = true,
+                        modifier = Modifier.width(72.dp).focusRequester(daysFocus),
+                    )
+                    Text(
+                        text = stringResource(R.string.newgoal_days_unit),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = GoalTheme.colors.mute,
+                        modifier = Modifier.padding(start = 10.dp),
+                    )
                 }
             }
         }
 
-        // Why: an optional note.
+        // Why (an optional note) and the jar colour.
         Group {
             FieldLine(
                 label = stringResource(R.string.newgoal_note),
@@ -235,13 +248,10 @@ fun NewGoalSheetContent(
                     modifier = Modifier.weight(1f).focusRequester(noteFocus),
                 )
             }
-        }
-
-        // The jar colour.
-        // One line that swipes sideways, so the whole form fits on the screen with Create below.
-        Group {
+            GroupDivider()
+            // The jar colour: one line that swipes sideways, so the whole form fits with Create below.
             Row(
-                Modifier.fillMaxWidth().height(58.dp).padding(start = 16.dp),
+                Modifier.fillMaxWidth().height(48.dp).padding(start = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -253,7 +263,7 @@ fun NewGoalSheetContent(
                     modifier = Modifier.width(104.dp),
                 )
                 val dots = androidx.compose.foundation.rememberScrollState()
-                val stepPx = with(androidx.compose.ui.platform.LocalDensity.current) { 46.dp.roundToPx() }
+                val stepPx = with(androidx.compose.ui.platform.LocalDensity.current) { 42.dp.roundToPx() }
                 androidx.compose.runtime.LaunchedEffect(Unit) {
                     // Start with the chosen colour in sight (it can be far right when editing).
                     dots.scrollTo((JarTintKey.entries.indexOf(state.tint) - 2).coerceAtLeast(0) * stepPx)
@@ -271,22 +281,6 @@ fun NewGoalSheetContent(
                 }
             }
         }
-
-        }
-        // A soft fade at the bottom edge when more of the form is below, so a cut row reads as
-        // "scroll for more" instead of looking broken (small phones, or with the keyboard open).
-        if (formScroll.canScrollForward) {
-            Box(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(28.dp)
-                    .background(
-                        androidx.compose.ui.graphics.Brush.verticalGradient(
-                            listOf(Color.Transparent, MaterialTheme.colorScheme.background),
-                        ),
-                    ),
-            )
         }
         }
 
@@ -307,6 +301,24 @@ fun NewGoalSheetContent(
         )
 
         null -> Unit
+    }
+}
+
+/** The New goal sheet's handle: small, and gone while the keyboard is up to leave room for the form. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+fun NewGoalSheetHandle() {
+    if (WindowInsets.isImeVisible) {
+        Spacer(Modifier.height(6.dp))
+        return
+    }
+    Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .size(width = 32.dp, height = 4.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)),
+        )
     }
 }
 
@@ -455,7 +467,7 @@ private class AmountTransformation(private val symbol: String) : androidx.compos
 @Composable
 private fun FieldLine(label: String, isError: Boolean, onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
     Row(
-        Modifier.fillMaxWidth().height(58.dp).clickable(onClick = onClick).padding(horizontal = 16.dp),
+        Modifier.fillMaxWidth().height(48.dp).clickable(onClick = onClick).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -476,7 +488,7 @@ private fun LineRow(label: String, isError: Boolean, onClick: () -> Unit, value:
     Row(
         Modifier
             .fillMaxWidth()
-            .height(50.dp)
+            .height(46.dp)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -500,7 +512,7 @@ private fun ValueText(text: String) {
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
             .background(GoalTheme.colors.key)
-            .padding(horizontal = 14.dp, vertical = 9.dp),
+            .padding(horizontal = 14.dp, vertical = 7.dp),
     )
 }
 
@@ -512,6 +524,7 @@ private fun TextValue(
     modifier: Modifier = Modifier,
     placeholder: String = "",
     endAligned: Boolean = false,
+    centered: Boolean = false,
     large: Boolean = false,
     textColor: Color = Color.Unspecified,
     visualTransformation: androidx.compose.ui.text.input.VisualTransformation = androidx.compose.ui.text.input.VisualTransformation.None,
@@ -522,7 +535,11 @@ private fun TextValue(
         singleLine = true,
         textStyle = MaterialTheme.typography.titleMedium.copy(
             color = if (textColor == Color.Unspecified) MaterialTheme.colorScheme.onBackground else textColor,
-            textAlign = if (endAligned) androidx.compose.ui.text.style.TextAlign.End else androidx.compose.ui.text.style.TextAlign.Unspecified,
+            textAlign = when {
+                centered -> androidx.compose.ui.text.style.TextAlign.Center
+                endAligned -> androidx.compose.ui.text.style.TextAlign.End
+                else -> androidx.compose.ui.text.style.TextAlign.Unspecified
+            },
         ),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         keyboardOptions = keyboardOptions,
@@ -534,7 +551,8 @@ private fun TextValue(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
                     .background(GoalTheme.colors.key)
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                    .padding(horizontal = 14.dp, vertical = 7.dp),
+                contentAlignment = if (centered) Alignment.Center else Alignment.CenterStart,
             ) {
                 if (value.isEmpty() && placeholder.isNotEmpty()) {
                     Text(
@@ -554,7 +572,7 @@ private fun ModeSwitch(mode: EndMode, onModeChange: (EndMode) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .height(40.dp)
+            .height(36.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(GoalTheme.colors.key)
             .padding(4.dp),
@@ -621,14 +639,14 @@ private fun TintDot(key: JarTintKey, selected: Boolean, onClick: () -> Unit) {
     }
     Box(
         Modifier
-            .size(44.dp)
+            .size(40.dp)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .semantics { contentDescription = name },
         contentAlignment = Alignment.Center,
     ) {
         Box(
             Modifier
-                .size(38.dp)
+                .size(36.dp)
                 .then(if (selected) Modifier.border(2.dp, MaterialTheme.colorScheme.onBackground, CircleShape) else Modifier)
                 .padding(if (selected) 4.dp else 3.dp)
                 .clip(CircleShape)
@@ -642,7 +660,7 @@ private fun CreateButton(enabled: Boolean, isEditing: Boolean, onClick: () -> Un
     Box(
         Modifier
             .fillMaxWidth()
-            .height(52.dp)
+            .height(46.dp)
             .clip(PillShape)
             .background(MaterialTheme.colorScheme.primary)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
