@@ -66,6 +66,7 @@ import com.practice.goaltracker.ui.theme.GoalTheme
 import com.practice.goaltracker.ui.theme.JarTintKey
 import com.practice.goaltracker.ui.theme.MoneyColors
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.abs
@@ -233,14 +234,19 @@ private const val COIN = 3
 /** Confetti drawn on one Canvas, stepped once per frame until every piece has left the screen. */
 @Composable
 private fun ConfettiLayer(key: String, effect: CelebrationEffect, modifier: Modifier) {
-    var size by remember { mutableStateOf(IntSize.Zero) }
+    val sizeState = remember { mutableStateOf(IntSize.Zero) }
     var frame by remember { mutableIntStateOf(0) }
     val pieces = remember(key) { ArrayList<Piece>() }
     val density = androidx.compose.ui.platform.LocalDensity.current.density
 
-    LaunchedEffect(key, size) {
-        if (size == IntSize.Zero || pieces.isNotEmpty()) return@LaunchedEffect
-        spawn(pieces, effect, size.width.toFloat(), size.height.toFloat(), density)
+    // Keyed only on the celebration. It was also keyed on the size before: the screen size
+    // changes a few times while the sheet and keyboard close, and every change restarted this
+    // effect, which then stopped at once, so the confetti froze at its start point unseen.
+    LaunchedEffect(key) {
+        val start = androidx.compose.runtime.snapshotFlow { sizeState.value }
+            .first { it != IntSize.Zero }
+        pieces.clear()
+        spawn(pieces, effect, start.width.toFloat(), start.height.toFloat(), density)
         // Physics steps at 60 per second whatever the screen's refresh rate (60, 90 or 120 Hz).
         var last = 0L
         var pending = 0f
@@ -249,14 +255,14 @@ private fun ConfettiLayer(key: String, effect: CelebrationEffect, modifier: Modi
             if (last != 0L) pending = (pending + (now - last) / 1_000_000f).coerceAtMost(100f)
             last = now
             while (pending >= 16.6f) {
-                step(pieces, size.height.toFloat(), density)
+                step(pieces, sizeState.value.height.toFloat(), density)
                 pending -= 16.6f
             }
             frame++
         }
     }
 
-    Canvas(modifier.onSizeChanged { size = it }) {
+    Canvas(modifier.onSizeChanged { sizeState.value = it }) {
         if (frame < 0) return@Canvas // reading frame redraws the canvas each step
         for (p in pieces) {
             if (p.life < p.delay) continue
