@@ -92,7 +92,7 @@ fun LockScreen(onUnlocked: () -> Unit) {
             .systemBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Spacer(Modifier.weight(0.55f))
+        Spacer(Modifier.weight(0.47f))
         Box(
             Modifier
                 .size(width = 96.dp, height = 108.dp)
@@ -110,7 +110,7 @@ fun LockScreen(onUnlocked: () -> Unit) {
         Spacer(Modifier.height(18.dp))
         Text(
             text = stringResource(R.string.app_name),
-            style = MaterialTheme.typography.headlineSmall.copy(fontSize = 28.sp, lineHeight = 34.sp),
+            style = MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp, lineHeight = 32.sp),
             color = MaterialTheme.colorScheme.onBackground,
         )
         Spacer(Modifier.height(28.dp))
@@ -130,6 +130,6 @@ fun LockScreen(onUnlocked: () -> Unit) {
                 color = MaterialTheme.colorScheme.onPrimary,
             )
         }
-        Spacer(Modifier.weight(1.45f))
+        Spacer(Modifier.weight(1.53f))
     }
 }
