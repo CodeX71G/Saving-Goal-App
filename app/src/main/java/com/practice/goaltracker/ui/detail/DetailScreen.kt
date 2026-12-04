@@ -387,17 +387,13 @@ private fun Hero(state: DetailUiState, animationsPaused: Boolean) {
                     )
                 }
                 Spacer(Modifier.height(4.dp))
-                val big = if (state.savedText.length > 8) 34.sp else 44.sp
-                Text(
+                FitAmount(
                     text = state.savedText,
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontSize = big,
-                        lineHeight = big * 1.1f,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = (-0.03).em,
                     ),
                     color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1,
                 )
             }
             Column {
@@ -420,6 +416,47 @@ private fun Hero(state: DetailUiState, animationsPaused: Boolean) {
                 }
             }
         }
+    }
+}
+
+/**
+ * A big amount that always fits on one line: it starts at [maxSize] and shrinks one step at a
+ * time until the measured text is as wide as, or narrower than, the space it has. The old rule
+ * only looked at the number of characters, so "৳71,787" (wide taka sign, bold) lost its last digit.
+ */
+@Composable
+private fun FitAmount(
+    text: String,
+    style: TextStyle,
+    color: androidx.compose.ui.graphics.Color,
+    modifier: Modifier = Modifier,
+    maxSize: androidx.compose.ui.unit.TextUnit = 44.sp,
+    minSize: androidx.compose.ui.unit.TextUnit = 18.sp,
+) {
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth()) {
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        val maxWidthPx = constraints.maxWidth
+        val size = remember(text, maxWidthPx, style) {
+            var current = maxSize.value
+            while (current > minSize.value) {
+                val width = measurer.measure(
+                    text = text,
+                    style = style.copy(fontSize = current.sp, lineHeight = (current * 1.1f).sp),
+                    maxLines = 1,
+                    softWrap = false,
+                ).size.width
+                if (width <= maxWidthPx) break
+                current -= 1f
+            }
+            current.sp
+        }
+        Text(
+            text = text,
+            style = style.copy(fontSize = size, lineHeight = size * 1.1f),
+            color = color,
+            maxLines = 1,
+            softWrap = false,
+        )
     }
 }
 
