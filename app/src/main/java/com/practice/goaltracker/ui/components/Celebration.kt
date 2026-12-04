@@ -100,20 +100,23 @@ fun CelebrationDialog(celebration: Celebration, onDismiss: () -> Unit) {
         pop.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMediumLow))
     }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
-    ) {
-        // A dialog window is only as big as its content. Stretch it to the whole screen, or the
-        // confetti is cut off at the card's edges.
-        val dialogWindow = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
-        androidx.compose.runtime.SideEffect {
-            dialogWindow?.setLayout(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-            )
-        }
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    // Drawn on top of the app itself (not in a separate dialog window), so the confetti can use
+    // the whole screen. Back closes it; taps on the dimmed area do nothing.
+    val scrim = remember(celebration.key) { Animatable(0f) }
+    LaunchedEffect(celebration.key) { scrim.animateTo(1f, tween(250)) }
+    androidx.activity.compose.BackHandler(onBack = onDismiss)
+    run {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.32f * scrim.value))
+                .clickable(
+                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                    indication = null,
+                    onClick = {},
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
             Column(
                 Modifier
                     .padding(horizontal = 32.dp)
@@ -234,14 +237,21 @@ private fun ConfettiLayer(key: String, effect: CelebrationEffect, modifier: Modi
     var frame by remember { mutableIntStateOf(0) }
     val pieces = remember(key) { ArrayList<Piece>() }
     val density = androidx.compose.ui.platform.LocalDensity.current.density
-    val motionOn = rememberAnimationsOn()
 
     LaunchedEffect(key, size) {
-        if (size == IntSize.Zero || !motionOn || pieces.isNotEmpty()) return@LaunchedEffect
+        if (size == IntSize.Zero || pieces.isNotEmpty()) return@LaunchedEffect
         spawn(pieces, effect, size.width.toFloat(), size.height.toFloat(), density)
+        // Physics steps at 60 per second whatever the screen's refresh rate (60, 90 or 120 Hz).
+        var last = 0L
+        var pending = 0f
         while (pieces.isNotEmpty()) {
-            withFrameNanos { }
-            step(pieces, size.height.toFloat(), density)
+            val now = withFrameNanos { it }
+            if (last != 0L) pending = (pending + (now - last) / 1_000_000f).coerceAtMost(100f)
+            last = now
+            while (pending >= 16.6f) {
+                step(pieces, size.height.toFloat(), density)
+                pending -= 16.6f
+            }
             frame++
         }
     }

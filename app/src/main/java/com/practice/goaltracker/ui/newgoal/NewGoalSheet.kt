@@ -1,5 +1,10 @@
 package com.practice.goaltracker.ui.newgoal
 
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.composed
+import androidx.compose.ui.focus.onFocusEvent
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,6 +23,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -74,6 +81,7 @@ private enum class DateField { Start, End }
 private const val MILLIS_PER_DAY = 86_400_000L
 
 /** The form inside the New goal bottom sheet. Stateless: the ViewModel owns the values. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun NewGoalSheetContent(
     state: NewGoalUiState,
@@ -244,7 +252,11 @@ fun NewGoalSheetContent(
 
         }
 
-        CreateButton(enabled = !state.isSaving, isEditing = state.isEditing, onClick = onCreate)
+        // While the keyboard is up the button steps aside, so the field being typed in and the
+        // rows below it are not covered. It comes back as soon as the keyboard closes.
+        if (!WindowInsets.isImeVisible) {
+            CreateButton(enabled = !state.isSaving, isEditing = state.isEditing, onClick = onCreate)
+        }
     }
 
     when (pickerFor) {
@@ -477,7 +489,7 @@ private fun TextValue(
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         keyboardOptions = keyboardOptions,
         visualTransformation = visualTransformation,
-        modifier = modifier,
+        modifier = modifier.bringIntoViewOnFocus(),
         decorationBox = { inner ->
             Box(
                 Modifier
@@ -683,4 +695,24 @@ private fun NewGoalInDaysDarkPreview() {
 @Composable
 private fun NewGoalErrorsLightPreview() {
     GoalTrackerTheme(darkTheme = false) { PreviewSheet(previewState(EndMode.ByDate, error = true)) }
+}
+
+/**
+ * Scrolls a field fully into view when it gets focus. The wait lets the keyboard finish opening
+ * first, because the visible area only shrinks after that.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private fun Modifier.bringIntoViewOnFocus(): Modifier = composed {
+    val requester = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
+    this
+        .bringIntoViewRequester(requester)
+        .onFocusEvent { state ->
+            if (state.isFocused) {
+                scope.launch {
+                    kotlinx.coroutines.delay(350)
+                    requester.bringIntoView()
+                }
+            }
+        }
 }
