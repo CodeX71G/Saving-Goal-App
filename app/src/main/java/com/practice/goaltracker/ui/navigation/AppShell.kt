@@ -278,6 +278,16 @@ fun AppShell() {
                 onSave = {
                     // The goal flips to its Done view by itself when this entry reaches the target.
                     val adding = addMoneyState.mode == MoneyMode.Add
+                    // When this deposit fills the goal (or passes 25/50/75/90 %), the coin sounds go
+                    // quiet before the entry is even saved, so only the milestone sound plays.
+                    if (adding && (
+                            addMoneyState.reachesTarget ||
+                                crossesStep(addMoneyState.savedFraction, addMoneyState.addedFraction) ||
+                                app.container.milestones.nextDepositIsMilestone()
+                            )
+                    ) {
+                        com.practice.goaltracker.ui.components.CelebrationGate.active = true
+                    }
                     addMoneyViewModel.save { goalId, justCompleted ->
                         // Checked at once, so the jar's coin sounds already know a celebration is coming.
                         // A goal that reached its target right now always gets its popup.
@@ -344,6 +354,13 @@ fun AppShell() {
         )
     }
 }
+
+/** True when adding [added] to [saved] (both parts of the target) passes a progress milestone. */
+private fun crossesStep(saved: Float, added: Float): Boolean =
+    com.practice.goaltracker.milestones.Milestones.PROGRESS_STEPS.any { step ->
+        val at = step / 100f
+        saved < at && saved + added >= at - 0.0001f
+    }
 
 private fun NavHostController.navigateToTab(tab: NavTab) {
     val route: Any = when (tab) {

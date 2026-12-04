@@ -78,6 +78,17 @@ class MilestoneTracker(
     /** The celebration to show now, or null. */
     val pending: StateFlow<Celebration?> = _pending.asStateFlow()
 
+    /** Deposits counted at the last check, so the next one can be foreseen without the database. */
+    @Volatile
+    private var depositsSeen = -1
+
+    /** True when the next deposit will be a deposit-count milestone that has not shown yet. */
+    fun nextDepositIsMilestone(): Boolean {
+        val next = depositsSeen + 1
+        if (depositsSeen < 0 || next !in Milestones.depositSteps(next)) return false
+        return "deposits:$next" !in prefs.getStringSet(KEY_SHOWN, emptySet()).orEmpty()
+    }
+
     /** Stores what is already reached without showing it. Call once at app start. */
     suspend fun baseline() = mutex.withLock { baselineLocked() }
 
@@ -87,12 +98,21 @@ class MilestoneTracker(
      * created is a real moment, so its popup never depends on what an older version stored.
      */
     suspend fun check(force: Set<String> = emptySet()) = mutex.withLock {
-        if (baselineLocked() && force.isEmpty()) return@withLock
+        try {
+            checkLocked(force)
+        } finally {
+            // Nothing to celebrate: the coin sounds (quieted when Save was tapped) come back.
+            if (_pending.value == null) com.practice.goaltracker.ui.components.CelebrationGate.active = false
+        }
+    }
+
+    private suspend fun checkLocked(force: Set<String>) {
+        if (baselineLocked() && force.isEmpty()) return
         val all = achieved()
         val shown = prefs.getStringSet(KEY_SHOWN, emptySet()).orEmpty()
         val fresh = all.filter { it.key !in shown || it.key in force }
         Log.d(TAG, "check: ${all.size} reached, new = ${fresh.map { it.key }}, forced = $force")
-        if (fresh.isEmpty()) return@withLock
+        if (fresh.isEmpty()) return
         prefs.edit().putStringSet(KEY_SHOWN, shown + fresh.map { it.key }).apply()
         com.practice.goaltracker.ui.components.CelebrationGate.active = true
         _pending.value = fresh.maxByOrNull { it.rank }
@@ -116,6 +136,7 @@ class MilestoneTracker(
     private suspend fun achieved(): List<Celebration> {
         val currency = settings.settings.first().currencyCode
         val deposits = database.entryDao().getAllIncludingDeleted().count { !it.deleted && it.amountMinor > 0L }
+        depositsSeen = deposits
         val goalsMade = database.goalDao().getAllIncludingDeleted().size
         val all = goals.observeAllGoals().first()
         val newest = all.maxByOrNull { it.createdAt }
@@ -143,17 +164,21 @@ class MilestoneTracker(
     // Without arguments the text is read as it is. Formatting it anyway broke on "75% saved"
     // ("% s" is not a valid format), which threw on every check once a goal passed 75 percent,
     // so no popup at all showed after that.
+    /** One of [ids], always the same one for the same milestone, so lines vary between popups. */
+    private fun pick(key: String, vararg ids: Int): Int = ids[Math.floorMod(key.hashCode(), ids.size)]
+
     private fun s(id: Int, vararg args: Any): String =
         if (args.isEmpty()) appContext.getString(id) else appContext.getString(id, *args)
 
     private fun depositCelebration(n: Int): Celebration {
         val first = n == 1
+        val key = "deposits:$n"
         val text = when {
-            first -> R.string.ms_first_deposit_text
+            first -> pick(key, R.string.ms_first_deposit_text, R.string.ms_first_deposit_text_2, R.string.ms_first_deposit_text_3)
             n == 5 -> R.string.ms_deposits_text_habit
             n == 365 -> R.string.ms_deposits_text_year
-            n <= 25 -> R.string.ms_deposits_text_steady
-            else -> R.string.ms_deposits_text_big
+            n <= 25 -> pick(key, R.string.ms_deposits_text_steady, R.string.ms_deposits_text_steady_2, R.string.ms_deposits_text_steady_3)
+            else -> pick(key, R.string.ms_deposits_text_big, R.string.ms_deposits_text_big_2, R.string.ms_deposits_text_big_3)
         }
         return Celebration(
             key = "deposits:$n",
@@ -175,7 +200,11 @@ class MilestoneTracker(
             badge = CelebrationBadge.Jar,
             sound = CelebrationSound.Small,
             title = if (first) s(R.string.ms_first_goal_title) else s(R.string.ms_goals_title, n),
-            message = if (first) s(R.string.ms_first_goal_text, newest?.name.orEmpty()) else s(R.string.ms_goals_text),
+            message = if (first) {
+                s(R.string.ms_first_goal_text, newest?.name.orEmpty())
+            } else {
+                s(pick("goals:$n", R.string.ms_goals_text, R.string.ms_goals_text_2, R.string.ms_goals_text_3))
+            },
             button = if (first) s(R.string.ms_lets_start) else s(R.string.ms_keep_going),
             rank = 200 + n,
             ring = if (first) 0.1f else 0.5f,
@@ -189,7 +218,7 @@ class MilestoneTracker(
         badge = CelebrationBadge.Jar,
         sound = CelebrationSound.Small,
         title = s(R.string.ms_new_goal_title),
-        message = s(R.string.ms_new_goal_text, goal.name),
+        message = s(pick(goal.id, R.string.ms_new_goal_text, R.string.ms_new_goal_text_2, R.string.ms_new_goal_text_3), goal.name),
         button = s(R.string.ms_keep_going),
         rank = 150,
         ring = 0.1f,
@@ -205,7 +234,11 @@ class MilestoneTracker(
                 badge = CelebrationBadge.Reached,
                 sound = CelebrationSound.Done,
                 title = s(R.string.ms_reached_title),
-                message = s(R.string.ms_reached_text, goal.name, money(goal.targetMinor, currency)),
+                message = s(
+                    pick(goal.id, R.string.ms_reached_text, R.string.ms_reached_text_2, R.string.ms_reached_text_3),
+                    goal.name,
+                    money(goal.targetMinor, currency),
+                ),
                 button = s(R.string.ms_done),
                 rank = 1000,
                 ring = 1f,
@@ -224,7 +257,16 @@ class MilestoneTracker(
             badge = CelebrationBadge.Ring,
             sound = CelebrationSound.Progress,
             title = s(title),
-            message = s(R.string.ms_progress_text, goal.name, left),
+            message = s(
+                when (step) {
+                    25 -> R.string.ms_p25_text
+                    50 -> R.string.ms_p50_text
+                    75 -> R.string.ms_p75_text
+                    else -> R.string.ms_p90_text
+                },
+                goal.name,
+                left,
+            ),
             button = s(R.string.ms_keep_going),
             rank = 500 + step,
             ring = step / 100f,
