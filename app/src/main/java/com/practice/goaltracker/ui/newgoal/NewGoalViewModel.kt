@@ -244,8 +244,11 @@ class NewGoalViewModel(
         form.update { it.copy(tint = tint) }
     }
 
-    /** Saves the goal and calls [onSaved]. If something is invalid, shows the errors instead. */
-    fun save(onSaved: () -> Unit) {
+    /**
+     * Saves the goal. [onSaved] gets the new goal's id, or null after an edit.
+     * If something is invalid, shows the errors instead.
+     */
+    fun save(onSaved: (createdId: String?) -> Unit) {
         if (form.value.saving) return
         viewModelScope.launch {
             val currencyCode = settings.settings.first().currencyCode
@@ -257,10 +260,15 @@ class NewGoalViewModel(
             form.update { it.copy(saving = true) }
             val editingId = form.value.editingId
             val saved = runCatching {
-                if (editingId == null) goals.createGoal(draft) else goals.updateGoal(editingId, draft)
-            }.isSuccess
+                if (editingId == null) {
+                    goals.createGoal(draft)
+                } else {
+                    goals.updateGoal(editingId, draft)
+                    null
+                }
+            }
             form.update { it.copy(saving = false) }
-            if (saved) onSaved()
+            if (saved.isSuccess) onSaved(saved.getOrNull())
         }
     }
 

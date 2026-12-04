@@ -1,6 +1,7 @@
 package com.practice.goaltracker.milestones
 
 import android.content.Context
+import android.util.Log
 import com.practice.goaltracker.R
 import com.practice.goaltracker.data.local.GoalDatabase
 import com.practice.goaltracker.data.repository.GoalRepository
@@ -49,6 +50,12 @@ object Milestones {
     /** Deposit steps reached with [count] deposits: the list, then every 500 after 1000. */
     fun depositSteps(count: Int): List<Int> =
         DEPOSIT_STEPS.filter { it <= count } + (1500..count step 500).toList()
+
+    /** Key of the "Goal reached" popup for one goal. */
+    fun reachedKey(goalId: String) = "goal:$goalId:p100"
+
+    /** Key of the "new goal" popup for one goal. */
+    fun newGoalKey(goalId: String) = "new:$goalId"
 }
 
 /**
@@ -74,12 +81,17 @@ class MilestoneTracker(
     /** Stores what is already reached without showing it. Call once at app start. */
     suspend fun baseline() = mutex.withLock { baselineLocked() }
 
-    /** Looks for new milestones (after money is added or a goal is created) and shows the biggest. */
-    suspend fun check() = mutex.withLock {
-        if (baselineLocked()) return@withLock
+    /**
+     * Looks for new milestones (after money is added or a goal is created) and shows the biggest.
+     * Keys in [force] show even if they were stored before: a goal that was just reached or just
+     * created is a real moment, so its popup never depends on what an older version stored.
+     */
+    suspend fun check(force: Set<String> = emptySet()) = mutex.withLock {
+        if (baselineLocked() && force.isEmpty()) return@withLock
         val all = achieved()
         val shown = prefs.getStringSet(KEY_SHOWN, emptySet()).orEmpty()
-        val fresh = all.filter { it.key !in shown }
+        val fresh = all.filter { it.key !in shown || it.key in force }
+        Log.d(TAG, "check: ${all.size} reached, new = ${fresh.map { it.key }}, forced = $force")
         if (fresh.isEmpty()) return@withLock
         prefs.edit().putStringSet(KEY_SHOWN, shown + fresh.map { it.key }).apply()
         com.practice.goaltracker.ui.components.CelebrationGate.active = true
@@ -97,6 +109,7 @@ class MilestoneTracker(
         if (prefs.getBoolean(KEY_BASELINE, false)) return false
         val keys = achieved().map { it.key }.toSet()
         prefs.edit().putStringSet(KEY_SHOWN, keys).putBoolean(KEY_BASELINE, true).apply()
+        Log.d(TAG, "baseline: ${keys.size} stored quietly")
         return true
     }
 
@@ -107,19 +120,31 @@ class MilestoneTracker(
         val all = goals.observeAllGoals().first()
         val newest = all.maxByOrNull { it.createdAt }
 
+        // Each popup is built on its own: one that fails is skipped and logged, never all of them.
         val result = mutableListOf<Celebration>()
-        Milestones.depositSteps(deposits).forEach { result += depositCelebration(it) }
-        Milestones.GOAL_STEPS.filter { it <= goalsMade }.forEach { result += goalsCelebration(it, newest) }
-        // Every new goal gets its own small "added" popup (the goal-count steps rank above it).
-        all.forEach { result += newGoalCelebration(it) }
+        fun add(build: () -> Celebration) {
+            try {
+                result += build()
+            } catch (e: Exception) {
+                Log.e(TAG, "Milestone skipped", e)
+            }
+        }
+        Milestones.depositSteps(deposits).forEach { add { depositCelebration(it) } }
+        Milestones.GOAL_STEPS.filter { it <= goalsMade }.forEach { add { goalsCelebration(it, newest) } }
+        // Every new goal gets its own "Hurray" popup (the goal-count steps rank above it).
+        all.forEach { add { newGoalCelebration(it) } }
         all.forEach { goal ->
             val percent = if (goal.targetMinor > 0L) (goal.savedMinor * 100 / goal.targetMinor).toInt() else 0
-            Milestones.PROGRESS_STEPS.filter { it <= percent }.forEach { result += progressCelebration(goal, it, currency) }
+            Milestones.PROGRESS_STEPS.filter { it <= percent }.forEach { add { progressCelebration(goal, it, currency) } }
         }
         return result
     }
 
-    private fun s(id: Int, vararg args: Any): String = appContext.getString(id, *args)
+    // Without arguments the text is read as it is. Formatting it anyway broke on "75% saved"
+    // ("% s" is not a valid format), which threw on every check once a goal passed 75 percent,
+    // so no popup at all showed after that.
+    private fun s(id: Int, vararg args: Any): String =
+        if (args.isEmpty()) appContext.getString(id) else appContext.getString(id, *args)
 
     private fun depositCelebration(n: Int): Celebration {
         val first = n == 1
@@ -159,7 +184,7 @@ class MilestoneTracker(
     }
 
     private fun newGoalCelebration(goal: Goal) = Celebration(
-        key = "new:${goal.id}",
+        key = Milestones.newGoalKey(goal.id),
         effect = CelebrationEffect.Sparkles,
         badge = CelebrationBadge.Jar,
         sound = CelebrationSound.Small,
@@ -175,7 +200,7 @@ class MilestoneTracker(
         val left = money((goal.targetMinor - goal.savedMinor).coerceAtLeast(0L), currency)
         if (step == 100) {
             return Celebration(
-                key = "goal:${goal.id}:p100",
+                key = Milestones.reachedKey(goal.id),
                 effect = CelebrationEffect.Coins,
                 badge = CelebrationBadge.Reached,
                 sound = CelebrationSound.Done,
@@ -211,5 +236,6 @@ class MilestoneTracker(
         const val FILE = "milestones"
         const val KEY_SHOWN = "shown"
         const val KEY_BASELINE = "baseline_done"
+        const val TAG = "Milestones"
     }
 }

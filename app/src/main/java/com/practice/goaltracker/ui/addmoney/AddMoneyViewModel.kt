@@ -143,8 +143,8 @@ class AddMoneyViewModel(
         form.update { it.copy(digits = plain) }
     }
 
-    /** Saves the entry. [onSaved] gets true when this entry made the goal reach its target. */
-    fun save(onSaved: (justCompleted: Boolean) -> Unit) {
+    /** Saves the entry. [onSaved] gets the goal and true when this entry made it reach its target. */
+    fun save(onSaved: (goalId: String, justCompleted: Boolean) -> Unit) {
         val goal = form.value.goal ?: return
         val ui = uiState.value
         if (!ui.canSave) return
@@ -156,7 +156,7 @@ class AddMoneyViewModel(
             if (result == null) {
                 form.update { it.copy(saving = false) }
             } else {
-                onSaved(result.justCompleted)
+                onSaved(goal.id, result.justCompleted)
             }
         }
     }

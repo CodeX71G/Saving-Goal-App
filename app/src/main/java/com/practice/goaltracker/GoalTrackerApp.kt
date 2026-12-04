@@ -38,6 +38,7 @@ class GoalTrackerApp : Application() {
         // Milestones already reached before this version are stored quietly, so they never pop up.
         container.applicationScope.launch(Dispatchers.IO) {
             runCatching { container.milestones.baseline() }
+                .onFailure { Log.e("Milestones", "baseline failed", it) }
         }
 
         // Keep the daily reminder job in step with the saved on/off choice.

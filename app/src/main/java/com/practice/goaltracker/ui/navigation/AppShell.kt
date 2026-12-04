@@ -78,8 +78,11 @@ fun AppShell() {
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val app = LocalContext.current.applicationContext as GoalTrackerApp
-    fun checkMilestones() {
-        app.container.applicationScope.launch { runCatching { app.container.milestones.check() } }
+    fun checkMilestones(force: Set<String> = emptySet()) {
+        app.container.applicationScope.launch {
+            runCatching { app.container.milestones.check(force) }
+                .onFailure { android.util.Log.e("Milestones", "check failed", it) }
+        }
     }
     val newGoalViewModel: NewGoalViewModel = viewModel(factory = NewGoalViewModel.factory(app.container))
     // Tab screens' view models live as long as the activity and start at once, so a tab
@@ -275,9 +278,14 @@ fun AppShell() {
                 onSave = {
                     // The goal flips to its Done view by itself when this entry reaches the target.
                     val adding = addMoneyState.mode == MoneyMode.Add
-                    addMoneyViewModel.save {
+                    addMoneyViewModel.save { goalId, justCompleted ->
                         // Checked at once, so the jar's coin sounds already know a celebration is coming.
-                        if (adding) checkMilestones()
+                        // A goal that reached its target right now always gets its popup.
+                        if (adding) {
+                            checkMilestones(
+                                if (justCompleted) setOf(com.practice.goaltracker.milestones.Milestones.reachedKey(goalId)) else emptySet(),
+                            )
+                        }
                         scope.launch { addMoneySheetState.hide() }.invokeOnCompletion { showAddMoney = false }
                     }
                 },
@@ -307,10 +315,13 @@ fun AppShell() {
                 onBack = { scope.launch { sheetState.hide() }.invokeOnCompletion { showNewGoal = false } },
                 onCreate = {
                     val creating = !newGoalState.isEditing
-                    newGoalViewModel.save {
+                    newGoalViewModel.save { createdId ->
                         scope.launch { sheetState.hide() }.invokeOnCompletion {
                             showNewGoal = false
-                            if (creating) checkMilestones()
+                            // Every new goal gets its popup.
+                            if (creating && createdId != null) {
+                                checkMilestones(setOf(com.practice.goaltracker.milestones.Milestones.newGoalKey(createdId)))
+                            }
                         }
                     }
                 },
